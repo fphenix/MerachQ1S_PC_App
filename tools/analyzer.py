@@ -90,7 +90,7 @@ class AnalyzerWindow(QMainWindow):
         )
 
         self.figure = Figure(
-            figsize=(12, 12)
+            figsize= (12, 12)
         )
 
         self.canvas = FigureCanvas(
@@ -163,7 +163,7 @@ class AnalyzerWindow(QMainWindow):
                 f"{get_text("ERR_LOGFILE_NOT_FOUND")} : {path}"
             )
 
-        suffix = path.suffix.lower()[1:]
+        suffix: str = path.suffix.lower()[1:]
 
         csv_ret_data = None
         csv_data = None
@@ -332,8 +332,8 @@ class AnalyzerWindow(QMainWindow):
             [0.82, 0.80, 0.16, 0.12]
         )
 
-        labels: list = []
-        states: list = []
+        labels: list[str] = []
+        states: list[bool] = []
 
         if self.line_raw_split is not None:
             labels.append(f"{get_text("SPLIT")} {get_text("PLOT_INST")}")

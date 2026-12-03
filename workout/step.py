@@ -21,7 +21,7 @@ class WorkoutStep:
     @property
     def intensity_text(self) -> str:
         
-        part_txt = (
+        part_txt: str = (
             ""
             if self.part is None
             else f" ({get_text(f"PART_DICT_{self.part.upper()}")})"

@@ -101,13 +101,13 @@ class GradientGauge(QFrame):
     # -------------------------------------------------------------------------
     def set_value(self, value: float) -> None:
 
-        value = clamp_between(
+        value: float = clamp_between(
             float(value),
             self.minimum,
             self.maximum
         )
 
-        ratio = (
+        ratio: float = (
             (value - self.minimum)
             / (self.maximum - self.minimum)
         )
@@ -134,7 +134,7 @@ class GradientGauge(QFrame):
     # -------------------------------------------------------------------------
     def _update_style(self, value: float) -> None:
 
-        color = self._color_for_value(value)
+        color: str = self._color_for_value(value)
 
         self.progress.setStyleSheet(
             f"""
@@ -179,12 +179,13 @@ class GradientGauge(QFrame):
             self.zones[1:],
         )):
 
-            idx_color1 = idx if not self.inverted else len(self.ZONES_COLOR) - 1 - idx
-            idx_color2 = idx_color1 + 1 if not self.inverted else idx_color1 - 1
+            idx_color1: int = idx if not self.inverted else len(self.ZONES_COLOR) - 1 - idx
+            idx_color2: int = idx_color1 + 1 if not self.inverted else idx_color1 - 1
 
             # cherche la zone et renvoie la couleur
             if value <= v2:
-                ratio = ( (value - v1) / (v2 - v1) )
+                ratio: float = ( (value - v1) / (v2 - v1) )
+
                 # retourne la couleur
                 return interpolate_color(
                     self.ZONES_COLOR[idx_color1],

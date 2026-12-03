@@ -54,7 +54,7 @@ class ReplayQ1S(ReplaySource):
         self.rower.reset()
 
     # ------------------------------------------------------------------
-    def _raw_event_from_row(self, row: dict[str, str]) -> dict:
+    def _raw_event_from_row(self, row: dict[str, str]) -> dict[str, int|float]:
 
         return {
             # Données natives Q1S / FTMS
@@ -88,7 +88,7 @@ class ReplayQ1S(ReplaySource):
         try:
             self.state.set_cnx_status(CnxState.REPLAY)
 
-            first_row = True
+            first_row: bool = True
 
             for row in self._iter_rows():
 

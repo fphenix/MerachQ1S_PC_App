@@ -18,6 +18,7 @@ from setup.constants import (
 from setup.lang import get_text
 from setup.utils import load_workout
 
+from workout.workout import Workout
 from ui.plot_wo_widget import WorkoutPlotWidget
 
 # =============================================================================
@@ -91,11 +92,11 @@ class WorkoutPlotWindow(QMainWindow):
     # -------------------------------------------------------------------------
     def _load_file(self) -> None:
 
-        workout = load_workout(
+        workout: Workout = load_workout(
             self.filename
         )
 
-        source_code = self.filename.read_text(
+        source_code: str = self.filename.read_text(
             encoding= FILE_ENCODING
         )
 

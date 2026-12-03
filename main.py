@@ -45,12 +45,12 @@ from engine.state import RowState
 from ui.gui import MainWindow
 
 from rowers.merach_q1s import MerachRower
-#from rowers.concept2 import Concept2Rower
+#from rowers.concept2 import Concept2Rower # TODO
 
 from logger.logger import CsvLogger
 
 from replays.replay_q1s import ReplayQ1S
-#from replays.replay_c2 import ReplayC2
+#from replays.replay_c2 import ReplayC2 # TODO
 
 # -----------------------------------------------------------------------------
 def main() -> None:

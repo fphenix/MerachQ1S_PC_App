@@ -1,6 +1,6 @@
 from pathlib import Path
 
-VERSION: str = "5.09"
+VERSION: str = "5.11"
 
 GUI_REFRESH_MS: int   = 100 # milliseconds
 WORKOUT_TIMER_MS: int =  20 # milliseconds
@@ -22,18 +22,18 @@ MAIN_FONT: str  = "Consolas"
 TITLE_FONT: str = "Segoe UI"
 GAME_FONT: str  = "Courier New"
 
-BIG_FONT_SIZE: int          = 22 # point
-AVERAGE_FONT_SIZE: int      = 16 # point
-SMALL_FONT_SIZE: int        = 12 # point
+BIG_FONT_SIZE: int     = 22 # point
+AVERAGE_FONT_SIZE: int = 16 # point
+SMALL_FONT_SIZE: int   = 12 # point
 
 WIDGET_TITLE_FONT_SIZE: int = 11 # point
 WIDGET_VALUE_FONT_SIZE: int = 28 # point
 WIDGET_UNIT_FONT_SIZE: int  = 10 # point
 SPLIT_LIST_FONT_SIZE: int   = 12 # point
-WIDGET_SECONDARY_FONT_SIZE: int  = 12 # point
+WIDGET_SECONDARY_FONT_SIZE: int = 12 # point
 
 DEFAULT_SPLIT_LENGTH: float = 500.0 # meters
-MIN_SPLIT_LENGTH : int=  100  # meters
+MIN_SPLIT_LENGTH : int = 100  # meters
 MAX_SPLIT_LENGTH: int = 2000  # meters
 SPLIT_LENGTH_STEP: int = 100  # meters
 

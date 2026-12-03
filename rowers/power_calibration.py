@@ -52,7 +52,7 @@ class WorkoutPowerCalibration:
         context: PowerCalibrationContext,
     ) -> PowerCalibrationResult:
 
-        rawpower = clamp_to_zero(float(raw_power))
+        rawpower: float = clamp_to_zero(float(raw_power))
 
         if raw_power == 0.0:
             return PowerCalibrationResult(
@@ -74,13 +74,13 @@ class WorkoutPowerCalibration:
                 spm= context.spm,
             )
         
-        machine_power = rawpower * self.machine_scale
+        machine_power: float = rawpower * self.machine_scale
 
-        factor_profile = 1.0
-        factor_level = 1.0
-        factor_workout = 1.0
-        factor_spm = 1.0
-        factor_duration = 1.0
+        factor_profile: float = 1.0
+        factor_level: float = 1.0
+        factor_workout: float = 1.0
+        factor_spm: float = 1.0
+        factor_duration: float = 1.0
 
         # If selected (settings), calibrate the power based on the Profile info.
         if context.profile_enabled:
@@ -107,7 +107,7 @@ class WorkoutPowerCalibration:
                     context.intensity,
                 )
 
-        factor = (
+        factor: float = (
             factor_profile
             * factor_level
             * factor_spm
@@ -121,7 +121,7 @@ class WorkoutPowerCalibration:
             self.MAX_RECALIBRATION_FACTOR
         )
  
-        power = machine_power * factor
+        power: float = machine_power * factor
 
         return PowerCalibrationResult(
             machine_power= machine_power,
@@ -211,7 +211,7 @@ class WorkoutPowerCalibration:
     def duration_reference_ratio(duration_seconds: float) -> float:
         """Return expected power relative to 2k power for a given duration."""
 
-        duration = clamp_to_min(float(duration_seconds), 10.0)
+        duration: float = clamp_to_min(float(duration_seconds), 10.0)
 
         points = WorkoutPowerCalibration.DURATION_POWER_RATIOS
 
@@ -256,12 +256,12 @@ class WorkoutPowerCalibration:
         """
 
         if (
-            (not context.workout_enabled) 
-            or (context.intensity is None)
+            not context.workout_enabled
+            or context.intensity is None
         ):
             return 1.0
 
-        intensity = context.intensity.upper()
+        intensity: str = context.intensity.upper()
 
         return WorkoutPowerCalibration.INTENSITY_FACTORS.get(
             intensity,
@@ -290,14 +290,14 @@ class WorkoutPowerCalibration:
         séparément plus tard.
         """
 
-        rawpower = clamp_to_zero(float(raw_power))
-        spm = float(spm)
+        _rawpower: float = clamp_to_zero(float(raw_power))
+        _spm: float = float(spm)
 
-        if rawpower <= 0.0 or spm <= 0.0:
-            return rawpower
+        if _rawpower <= 0.0 or _spm <= 0.0:
+            return _rawpower
 
-        return rawpower * (
-            WorkoutPowerCalibration.REFERENCE_SPM / spm
+        return _rawpower * (
+            WorkoutPowerCalibration.REFERENCE_SPM / _spm
         )
 
     # ------------------------------------------------------------------
@@ -313,13 +313,13 @@ class WorkoutPowerCalibration:
         La référence est 24 SPM.
         """
 
-        spm = float(spm)
+        _spm: float = float(spm)
 
-        if spm <= 0.0:
+        if _spm <= 0.0:
             return 1.0
 
         return (
-            spm / WorkoutPowerCalibration.REFERENCE_SPM
+            _spm / WorkoutPowerCalibration.REFERENCE_SPM
         ) ** WorkoutPowerCalibration.SPM_FACTOR_EXPONENT
 
     # ------------------------------------------------------------------
@@ -372,14 +372,14 @@ class WorkoutPowerCalibration:
     @staticmethod
     def _age_factor(age: float) -> float:
 
-        age = clamp_between(float(age), 24.0, 90.0)
+        _age: float = clamp_between(float(age), 24.0, 90.0)
 
         for (a0, f0), (a1, f1) in zip(
             WorkoutPowerCalibration.AGE_RATIOS,
             WorkoutPowerCalibration.AGE_RATIOS[1:]
         ):
-            if age <= a1:
-                return interpolate(age, a0, f0, a1, f1)
+            if _age <= a1:
+                return interpolate(_age, a0, f0, a1, f1)
 
         return WorkoutPowerCalibration.AGE_RATIOS[-1][1]
 
@@ -395,7 +395,7 @@ class WorkoutPowerCalibration:
     @staticmethod
     def _height_factor(height_cm: float) -> float:
 
-        height = clamp_between(
+        height: float = clamp_between(
             float(height_cm),
             MIN_PROFILE_HEIGHT,
             MAX_PROFILE_HEIGHT
@@ -416,7 +416,7 @@ class WorkoutPowerCalibration:
     @staticmethod
     def _weight_factor(weight_kg: float) -> float:
 
-        weight = clamp_between(
+        weight: float = clamp_between(
             float(weight_kg),
             MIN_PROFILE_WEIGHT,
             MAX_PROFILE_WEIGHT
@@ -459,32 +459,32 @@ class WorkoutPowerCalibration:
         Training level is deliberately NOT included here.
         """
 
-        factor_age = WorkoutPowerCalibration._age_factor(
+        factor_age: float = WorkoutPowerCalibration._age_factor(
             float(context.age)
         )
-        age_reference = WorkoutPowerCalibration._age_factor(
+        age_reference: float = WorkoutPowerCalibration._age_factor(
             WorkoutPowerCalibration.PROFILE_REFERENCE_AGE
         )
 
-        factor_height = WorkoutPowerCalibration._height_factor(
+        factor_height: float = WorkoutPowerCalibration._height_factor(
             float(context.height_cm)
         )
-        height_reference = WorkoutPowerCalibration._height_factor(
+        height_reference: float = WorkoutPowerCalibration._height_factor(
             WorkoutPowerCalibration.PROFILE_REFERENCE_HEIGHT
         )
 
-        factor_weight = WorkoutPowerCalibration._weight_factor(
+        factor_weight: float = WorkoutPowerCalibration._weight_factor(
             float(context.weight_kg)
         )
-        weight_reference = WorkoutPowerCalibration._weight_factor(
+        weight_reference: float = WorkoutPowerCalibration._weight_factor(
             WorkoutPowerCalibration.PROFILE_REFERENCE_WEIGHT
         )
 
-        factor_sex = WorkoutPowerCalibration._sex_factor(
+        factor_sex: float = WorkoutPowerCalibration._sex_factor(
             is_male= context.is_male
         )
  
-        profile_factor = (
+        profile_factor: float = (
             (factor_age / age_reference)
             * (factor_height / height_reference)
             * (factor_weight / weight_reference)
@@ -522,10 +522,10 @@ class WorkoutPowerCalibration:
     @staticmethod
     def _sigmoid(value: float) -> float:
 
-        sigmoid_low = WorkoutPowerCalibration.LEVEL_SIGMOID_LOW
-        sigmoid_high = WorkoutPowerCalibration.LEVEL_SIGMOID_HIGH
-        sigmoid_steep = WorkoutPowerCalibration.LEVEL_SIGMOID_STEEPNESS
-        sigmoid_center = WorkoutPowerCalibration.LEVEL_SIGMOID_CENTER
+        sigmoid_low: float = WorkoutPowerCalibration.LEVEL_SIGMOID_LOW
+        sigmoid_high: float = WorkoutPowerCalibration.LEVEL_SIGMOID_HIGH
+        sigmoid_steep: float = WorkoutPowerCalibration.LEVEL_SIGMOID_STEEPNESS
+        sigmoid_center: float = WorkoutPowerCalibration.LEVEL_SIGMOID_CENTER
 
         return (
             sigmoid_low 
@@ -549,12 +549,12 @@ class WorkoutPowerCalibration:
     @staticmethod
     def _level_factor(level: float) -> float:
 
-        level = clamp_between(float(level), 0.0, 1.0)
+        _level: float = clamp_between(float(level), 0.0, 1.0)
 
         # The application's reference level is 0.33.
         # Normalize it to exactly 1.0.
-        reference = WorkoutPowerCalibration._sigmoid(
+        reference: float = WorkoutPowerCalibration._sigmoid(
             DEFAULT_PROFILE_NORM_LEVEL
         )
 
-        return WorkoutPowerCalibration._sigmoid(level) / reference
+        return WorkoutPowerCalibration._sigmoid(_level) / reference

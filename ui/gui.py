@@ -88,6 +88,25 @@ from ui.history_dialog import HistoryDialog
 # =============================================================================
 class MainWindow(QMainWindow):
 
+    GAMES_LIST: list[list[str, str]] = [
+        ["MENU_GAMES_FISHING", "fishing"],
+        ["MENU_GAMES_FISHING2", "fishing2"],
+        ["MENU_GAMES_PIGEON", "pigeon"],
+        ["MENU_GAMES_REAL_FISHING", "real_fishing"],
+        ["MENU_GAMES_SLOWNGO", "slowngo"],
+        ["MENU_GAMES_JUMP", "jump"],
+        ["MENU_GAMES_PATH", "path"],
+        ["MENU_GAMES_DOOM", "doom"],
+        ["MENU_GAMES_RACE_1000", "race_1000"],
+        ["MENU_GAMES_RACE_2000", "race_2000"],
+        ["MENU_GAMES_ROWMATHS", "rowmaths"],
+        ["MENU_GAMES_TOWER", "tower"],
+        ["MENU_GAMES_TOWER_B", "tower2"],
+        ["MENU_GAMES_SIMON", "simon"],
+        ["MENU_GAMES_MARIO", "mario"],
+    ]
+
+    # ------------------------------------------------------------------
     def __init__(
         self,
         state: RowState,
@@ -643,7 +662,7 @@ class MainWindow(QMainWindow):
 
         self.user_menu.clear()
 
-        self.user_actions = {}
+        self.user_actions: dict = {}
 
         self.user_action_group = QActionGroup(
             self.user_menu
@@ -665,7 +684,7 @@ class MainWindow(QMainWindow):
             )
 
             action.triggered.connect(
-                lambda checked=False, user=name:
+                lambda checked= False, user= name:
                     self._callback_switch_user(user)
             )
 
@@ -901,29 +920,13 @@ class MainWindow(QMainWindow):
 
         # Liste de jeux
         game_actions: list = []
-        for game_title, game_id in (
-            ["MENU_GAMES_FISHING", "fishing"],
-            ["MENU_GAMES_FISHING2", "fishing2"],
-            ["MENU_GAMES_PIGEON", "pigeon"],
-            ["MENU_GAMES_REAL_FISHING", "real_fishing"],
-            ["MENU_GAMES_SLOWNGO", "slowngo"],
-            ["MENU_GAMES_JUMP", "jump"],
-            ["MENU_GAMES_PATH", "path"],
-            ["MENU_GAMES_DOOM", "doom"],
-            ["MENU_GAMES_RACE_1000", "race_1000"],
-            ["MENU_GAMES_RACE_2000", "race_2000"],
-            ["MENU_GAMES_ROWMATHS", "rowmaths"],
-            ["MENU_GAMES_TOWER", "tower"],
-            ["MENU_GAMES_TOWER_B", "tower2"],
-            ["MENU_GAMES_SIMON", "simon"],
-            ["MENU_GAMES_MARIO", "mario"],
-        ):
+        for game_title, game_id in self.GAMES_LIST:
             if game_id == "tower":
                 games_menu.addSeparator()
 
             game_actions.append(games_menu.addAction(get_text(game_title)))
             game_actions[-1].triggered.connect(
-                lambda checked=False, id=game_id: self._callback_start_game(id)
+                lambda checked= False, id= game_id: self._callback_start_game(id)
             )
 
         # Hi-Scores
@@ -966,12 +969,12 @@ class MainWindow(QMainWindow):
 
         if USE_REPLAY:
 
-            replay_active = (
+            replay_active: bool = (
                 self.state.source is not None
                 and self.state.source.is_running
             )
 
-            session_active = replay_active
+            session_active: bool = replay_active
 
         else:
 
@@ -980,7 +983,7 @@ class MainWindow(QMainWindow):
             # a déjà commencé.
             rowerdata = self.state.snapshot().rowerdata
 
-            session_active = (
+            session_active: bool = (
                 rowerdata.elapsed_time > 0.0
             )
 
@@ -988,7 +991,7 @@ class MainWindow(QMainWindow):
         # Workout actif
         #
 
-        workout_active = self.workoutWidget.running
+        workout_active: bool = self.workoutWidget.running
 
         self.settings_action.setEnabled(
             not session_active
@@ -1050,6 +1053,7 @@ class MainWindow(QMainWindow):
         local est également réinitialisé pour repartir à zéro en distance,
         calories et moyennes dérivées.
         """
+
         self.max_power_list.clear()
         self._finalize_history_session()
 
@@ -1213,7 +1217,7 @@ class MainWindow(QMainWindow):
         # + optional Pace (secondary value)
         #
 
-        pace_text = (
+        pace_text: str|None = (
             f"{rowerdata.pace_inst:.3f} / "
             f"{rowerdata.pace_avg:.3f}"
             if self.settings.pace_enabled
@@ -1262,8 +1266,8 @@ class MainWindow(QMainWindow):
         # NOTE: in Replay, _compute_max_power will be called at GUI refresh
         # rate and may miss some of the samples. This is not an issue at
         # REPLAY_SPEED=1 or in Normal mode.
-        max_power_avg = self._compute_max_power(rowerdata.power)
-        max_power_text = f"{max_power_avg:.1f}"
+        max_power_avg: float = self._compute_max_power(rowerdata.power)
+        max_power_text: str = f"{max_power_avg:.1f}"
 
         self.powerWidget.setValue(
             textvalue= (
@@ -1322,7 +1326,7 @@ class MainWindow(QMainWindow):
 
         if self.workoutWidget.model_start_elapsed is not None:
 
-            start_elapsed = (
+            start_elapsed: float = (
                 self.workoutWidget.model_start_elapsed
             )
 
@@ -1380,14 +1384,14 @@ class MainWindow(QMainWindow):
             return
 
         source = self.state.source
-        replay_mode = self.workoutWidget.replay_mode
+        replay_mode: bool = self.workoutWidget.replay_mode
 
         #
         # Mémorise si la source était réellement en cours.
         #
 
         if source is None:
-            source_was_running = False
+            source_was_running: bool = False
 
         elif replay_mode:
             source_was_running = source.is_running
@@ -1546,8 +1550,11 @@ class MainWindow(QMainWindow):
     def _callback_workout_finder(self) -> None:
 
         dialog = WorkoutFinderDialog(self)
-        if dialog.exec() == QDialog.DialogCode.Accepted and dialog.selected_filename is not None:
-            self.load_workout_file(filename=dialog.selected_filename, replay_mode=False)
+        if (
+            dialog.exec() == QDialog.DialogCode.Accepted
+            and dialog.selected_filename is not None
+        ):
+            self.load_workout_file(filename= dialog.selected_filename, replay_mode= False)
 
     # -------------------------------------------------------------------------
     def _callback_open_workout_file(self) -> None:
@@ -1666,7 +1673,6 @@ class MainWindow(QMainWindow):
             return
 
         try:
-
             self.plot_workout_window = (
                 WorkoutPlotWindow(
                     filename,
@@ -1781,16 +1787,16 @@ class MainWindow(QMainWindow):
         rowerdata = self.state.snapshot().rowerdata
 
         if USE_REPLAY:
-            session_active = (
+            session_active: bool = (
                 self.state.source is not None
                 and self.state.source.is_running
             )
         else:
-            session_active = (
+            session_active: bool = (
                 rowerdata.elapsed_time > 0.0
             )
 
-        workout_active = self.workoutWidget.running
+        workout_active: bool = self.workoutWidget.running
 
         return session_active or workout_active
 
@@ -1806,7 +1812,7 @@ class MainWindow(QMainWindow):
             )
             return
 
-        old_language_setting = self.settings.language
+        old_language_setting: str = self.settings.language
 
         dialog = SettingsDialog(
             settings= self.settings,
@@ -1838,7 +1844,7 @@ class MainWindow(QMainWindow):
     # -------------------------------------------------------------------------
     def _apply_split_mode_preference(self) -> None:
 
-        mode = self.settings.split_mode
+        mode: str = self.settings.split_mode
 
         # Si le choix par défaut de l'utilisateur est "Workout"
         # alors on force à "Normal" si aucun Workout n'est chargé
@@ -1852,7 +1858,7 @@ class MainWindow(QMainWindow):
         ):
             mode = SPLIT_MODES_NORMAL
 
-        mode_index = SPLIT_MODES.index(mode)
+        mode_index: int = SPLIT_MODES.index(mode)
 
         button = self.splitModeGroup.button(mode_index)
 
@@ -1864,9 +1870,9 @@ class MainWindow(QMainWindow):
     # -------------------------------------------------------------------------
     def _callback_show_about(self) -> None:
 
-        year = datetime.date.today().year
+        year: int = datetime.date.today().year
 
-        info = (
+        info: str = (
             f"{get_text("WINDOW_TITLE")}\n"
             f"{get_text("ABOUT_INFO")}\n"
             f"{get_text("VERSION")} {VERSION}\n"
@@ -1894,8 +1900,8 @@ class MainWindow(QMainWindow):
             reverse= True
         )[:MAX_POWER_FILTER+MAX_POWER_WINDOW_WIDTH]
 
-        filtered_max_power = self.max_power_list[MAX_POWER_FILTER:]
-        nb_filtered_values = len(filtered_max_power)
+        filtered_max_power: list[float] = self.max_power_list[MAX_POWER_FILTER:]
+        nb_filtered_values: int = len(filtered_max_power)
 
         return (
             0.0

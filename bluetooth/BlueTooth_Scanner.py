@@ -68,12 +68,13 @@ COMPANIES: dict[int, str] = {
 # -----------------------------------------------------------------------------
 
 async def main() -> None:
-    devices = await BleakScanner.discover(timeout=5.0, return_adv=True)
+    devices = await BleakScanner.discover(timeout= 5.0, return_adv= True)
 
     print(f"Found {len(devices)} BLE device{"s" if len(devices) > 1 else ""}\n")
 
     for _address, (dev, adv) in devices.items():
         print("-" * 60)
+        # exemple de sortie avec les "=" : "| Found dev.address='191.123.1.10' ; dev.name='MyDevice'"
         print(f"| Found {dev.address=} ; {dev.name=}") # {dev.details=}
         print("-" * 60)
 

@@ -50,7 +50,7 @@ from setup.constants import (
     FIELD_CATEGORY_KEYS,
 )
 
-from workout.workout import Workout
+from workout.workout import Workout, WorkoutStep
 
 # =============================================================================
 class WorkoutWidget(QFrame):
@@ -174,24 +174,24 @@ class WorkoutWidget(QFrame):
                 Qt.AlignCenter
             )
 
-            color = (
+            color: str = (
                 f"color: {TEXT_COLOR};"
                 if label is not self.intensity_label
                 else ""
             )
 
-            bgcolor = (
+            bgcolor: str = (
                 "transparent"
                 if label is not self.intensity_label
                 else LIST_BACKGROUND
             )
 
-            use_big_font = not (
+            use_big_font: bool = not (
                 label is self.info_label
                 or label is self.field_label
             )
 
-            font = (
+            font_size: int = (
                 BIG_FONT_SIZE
                 if use_big_font
                 else WORKOUT_INFO_FONT_SIZE
@@ -202,7 +202,7 @@ class WorkoutWidget(QFrame):
                 QLabel {{
                     {color}
                     background-color: {bgcolor};
-                    font: bold {font}px {MAIN_FONT};
+                    font: bold {font_size}px {MAIN_FONT};
                 }}
                 """
             )
@@ -360,7 +360,7 @@ class WorkoutWidget(QFrame):
     # ------------------------------------------------------------------
     def _configure_metronome_bar(self) -> None:
 
-        bar = self.metronome_bar
+        bar: QProgressBar = self.metronome_bar
 
         bar.setRange(
             0,
@@ -502,9 +502,9 @@ class WorkoutWidget(QFrame):
     # ------------------------------------------------------------------
     def _callback_update_timer(self) -> None:
 
-        now = time.perf_counter()
+        now: float = time.perf_counter()
 
-        elapsed = calc_deltatime(now, self.last_tick)
+        elapsed: float = calc_deltatime(now, self.last_tick)
 
         self.last_tick = now
 
@@ -550,17 +550,11 @@ class WorkoutWidget(QFrame):
             self._finish_workout()
             return
 
-        step = self.workout.steps[
-            self.current_step
-        ]
+        step: WorkoutStep = self.workout.steps[self.current_step]
 
-        self.step_remaining_time = (
-            step.duration_seconds
-        )
+        self.step_remaining_time = step.duration_seconds
 
-        self._select_step(
-            self.current_step
-        )
+        self._select_step(self.current_step)
 
         self.running = True
 
@@ -577,13 +571,11 @@ class WorkoutWidget(QFrame):
     # ------------------------------------------------------------------
     def _update_progress(self) -> None:
 
-        step = self.workout.steps[
-            self.current_step
-        ]
+        step: WorkoutStep = self.workout.steps[self.current_step]
 
-        cycle = 60.0 / step.spm
+        cycle: float = 60.0 / step.spm
 
-        elapsed = (
+        elapsed: float = (
             self.metronome_anchor_elapsed
             + calc_deltatime(
                 time.perf_counter(),
@@ -591,7 +583,7 @@ class WorkoutWidget(QFrame):
             )
         )
 
-        progress = fractional_progress(
+        progress: float = fractional_progress(
             elapsed,
             cycle
         )
@@ -606,9 +598,7 @@ class WorkoutWidget(QFrame):
         if not self.running:
             return
 
-        step = self.workout.steps[
-            self.current_step
-        ]
+        step: WorkoutStep = self.workout.steps[self.current_step]
 
         self.total_label.setText(
             f"{get_text("TOTAL_TIME")} : "
@@ -621,7 +611,7 @@ class WorkoutWidget(QFrame):
             )
         )
 
-        warning_color = (
+        warning_color: str = (
             WARNING_TIME_COLOR
             if self.step_remaining_time <= WORKOUT_WARNING_TIME
             else TEXT_COLOR
@@ -647,7 +637,7 @@ class WorkoutWidget(QFrame):
             f"{step.intensity_text}"
         )
 
-        palette = (
+        palette: QPalette = (
             self.intensity_label.palette()
         )
 
@@ -723,7 +713,7 @@ class WorkoutWidget(QFrame):
             self._finish_workout()
             return
 
-        step_info = self.workout.find_step(
+        step_info: tuple|None = self.workout.find_step(
             self.workout_elapsed
         )
 
@@ -737,22 +727,22 @@ class WorkoutWidget(QFrame):
         # change step).
 
         new_step, step_elapsed = step_info
-        step_changed = (new_step != self.current_step)
+        step_changed: bool = (new_step != self.current_step)
 
         if step_changed:
-            now = time.perf_counter()
+            now: float = time.perf_counter()
 
             if self.current_step >= 0:
-                previous_step = self.workout.steps[self.current_step]
-                previous_cycle = 60.0 / previous_step.spm
-                previous_elapsed = (
+                previous_step: WorkoutStep = self.workout.steps[self.current_step]
+                previous_cycle: float = 60.0 / previous_step.spm
+                previous_elapsed: float = (
                     self.metronome_anchor_elapsed
                     + calc_deltatime(
                         now,
                         self.metronome_anchor_time,
                     )
                 )
-                progress = fractional_progress(
+                progress: float = fractional_progress(
                     previous_elapsed,
                     previous_cycle
                 )
@@ -761,7 +751,7 @@ class WorkoutWidget(QFrame):
 
             self._select_step(new_step)
 
-        step = self.workout.steps[new_step]
+        step: WorkoutStep = self.workout.steps[new_step]
 
         if step_changed:
             new_cycle = 60.0 / step.spm
@@ -836,7 +826,7 @@ class WorkoutWidget(QFrame):
         ):
             return
 
-        color = self.workout.steps[self.current_step].intensity_color
+        color: str = self.workout.steps[self.current_step].intensity_color
 
         # --------------------------------------------------------------
         # Bordure de l'étape courante
@@ -886,8 +876,8 @@ class WorkoutWidget(QFrame):
     @staticmethod
     def get_text_from_field(field: str) -> str:
 
-        field_keys: list = []
-        other_values: list = []
+        field_keys: list[str] = []
+        other_values: list[str] = []
 
         for value in field.split(","):
             value = value.strip()

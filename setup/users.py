@@ -121,13 +121,14 @@ class UserManager:
     ) -> Path:
 
         user_dir = USERS_DIR / self._safe_name(name)
+        log_dir = user_dir / LOGS_DIR_NAME
 
         user_dir.mkdir(
             parents= True,
             exist_ok= True,
         )
 
-        (user_dir / LOGS_DIR_NAME).mkdir(
+        log_dir.mkdir(
             exist_ok= True,
         )
 

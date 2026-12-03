@@ -37,7 +37,7 @@ def load_workout(filename: str) -> Workout:
             start= 1,
         ):
 
-            line = raw.strip()
+            line: str = raw.strip()
 
             if not line:
                 continue
@@ -48,7 +48,7 @@ def load_workout(filename: str) -> Workout:
 
             if line.startswith(WO_KEYWORD["Comment"]):
 
-                new_comment = line.lstrip(WO_KEYWORD["Comment"]).strip()
+                new_comment: str = line.lstrip(WO_KEYWORD["Comment"]).strip()
 
                 if not new_comment:
                     print(
@@ -77,10 +77,10 @@ def load_workout(filename: str) -> Workout:
             # Information Etape : "INFO:"
             #
 
-            upper = line.upper()
+            upper: str = line.upper()
 
             if upper.startswith(WO_KEYWORD["Info"]):
-                new_info = line[len(WO_KEYWORD["Info"]):].strip()
+                new_info: str = line[len(WO_KEYWORD["Info"]):].strip()
 
                 if not new_info:
                     print(
@@ -155,7 +155,7 @@ def load_workout(filename: str) -> Workout:
             # Data : time spm intensity <part>
             #
 
-            parts = line.split()
+            parts: list[str] = line.split()
 
             if len(parts) not in (3, 4):
                 raise ValueError(
@@ -164,10 +164,10 @@ def load_workout(filename: str) -> Workout:
                 )
 
             try:
-                duration_seconds = float(parts[0])
-                spm = int(parts[1])
-                intensity = str(parts[2])
-                part = (
+                duration_seconds: float = float(parts[0])
+                spm: int = int(parts[1])
+                intensity: str = str(parts[2])
+                part: str|None = (
                     str(parts[3])
                     if len(parts) == 4
                     else None
@@ -274,10 +274,10 @@ def format_split(seconds: float) -> str:
     if seconds < 0.0:
         return "--:--"
 
-    total = int(round(seconds))
+    total: int = int(round(seconds))
 
-    minutes = total // 60
-    secondes = total % 60
+    minutes: int = total // 60
+    secondes: int = total % 60
 
     return f"{minutes}:{secondes:02}"
 
@@ -294,13 +294,13 @@ def format_time(seconds: float) -> str:
     if seconds <= 0.0:
         return "--:--:--"
     
-    total = int(round(seconds))
+    total: int = int(round(seconds))
 
-    hours = total // 3600
+    hours: int = total // 3600
     total -= hours * 3600
 
-    minutes = total // 60
-    secondes = total % 60
+    minutes: int = total // 60
+    secondes: int = total % 60
 
     return f"{hours}:{minutes:02}:{secondes:02}"
 
@@ -308,7 +308,7 @@ def format_time(seconds: float) -> str:
 def format_duration(duration_seconds: float) -> str:
     """Format a duration as MM:SS or HH:MM:SS."""
 
-    seconds = int(duration_seconds)
+    seconds: int = int(duration_seconds)
     hours, remainder = divmod(seconds, 3600)
     minutes, seconds = divmod(remainder, 60)
 
@@ -411,7 +411,7 @@ def is_within(
     strict: bool = False
 ) -> bool:
 
-    dist = abs(target - value) 
+    dist: float = abs(target - value) 
     
     return (
         (strict and (dist < delta))
@@ -424,8 +424,8 @@ def is_within(
 # <pc> is a value between 0.0 and 100.0 (%).
 # For instance, is_in_percent(25.0) will return True about 25% of the time.
 def is_in_percent(pc: float) -> bool:
-    pc = clamp_between(pc, 0.0, 100.0)
-    return random.random() < pc / 100.0
+    _pc: float = clamp_between(pc, 0.0, 100.0)
+    return random.random() < _pc / 100.0
 
 # -----------------------------------------------------------------------------
 # Linearly interpolate a point between two points
@@ -435,7 +435,7 @@ def interpolate(
     x1: int | float, y1: int | float
 ) -> float:
         
-    tx = float(xval - x0) / float(x1 - x0)
+    tx: float = float(xval - x0) / float(x1 - x0)
     return y0 + (tx * float(y1 - y0))
 
 # -------------------------------------------------------------------------
@@ -504,8 +504,8 @@ def bmi(
     height_cm: float,
 ) -> float:
     
-    height_m = clamp_to_min(float(height_cm) / 100.0, 0.01)
-    weight = clamp_to_zero(float(weight_kg))
+    height_m: float = clamp_to_min(float(height_cm) / 100.0, 0.01)
+    weight: float = clamp_to_zero(float(weight_kg))
 
     return weight / (height_m * height_m)
 

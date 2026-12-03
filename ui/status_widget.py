@@ -99,7 +99,7 @@ class StatusWidget(QWidget):
     def bt_status(self) -> None:
 
         if USE_REPLAY:
-            color = self._get_color(CnxState.DISCONNECTED)
+            color: str = self._get_color(CnxState.DISCONNECTED)
 
         else:
             color = self._get_color(CnxState.CONNECTED)
@@ -117,8 +117,8 @@ class StatusWidget(QWidget):
     # -------------------------------------------------------------------------
     def set_status(self, status: CnxState) -> None:
 
-        color = self._get_color(status)
-        text  = self._get_text(status)
+        color: str = self._get_color(status)
+        text: str  = self._get_text(status)
 
         self.state_led_label.setStyleSheet(
             f"""
@@ -134,7 +134,8 @@ class StatusWidget(QWidget):
 
     # -------------------------------------------------------------------------
     def set_username(self, user: str) -> None:
-        self.username = user
+
+        self.username: str = user
         self.user_label.setText(
             f"{get_text("ACTIVE_USER")}: {self.username}"
         )

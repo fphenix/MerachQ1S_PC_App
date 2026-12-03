@@ -96,33 +96,43 @@ class WorkoutFinderDialog(QDialog):
             else:
                 self.min_slider.setValue(self.max_slider.value())
 
-        self.min_label.setText(get_text("WORKOUT_FINDER_MIN_DURATION").format(value=self.min_slider.value()))
-        self.max_label.setText(get_text("WORKOUT_FINDER_MAX_DURATION").format(value=self.max_slider.value()))
+        self.min_label.setText(get_text("WORKOUT_FINDER_MIN_DURATION").format(value= self.min_slider.value()))
+        self.max_label.setText(get_text("WORKOUT_FINDER_MAX_DURATION").format(value= self.max_slider.value()))
 
     # -------------------------------------------------------------------------
     def _search(self) -> None:
 
-        selected_categories = {key for key, check in self.category_checks.items() if check.isChecked()}
-        minimum = self.min_slider.value() * 60
-        maximum = self.max_slider.value() * 60
+        selected_categories: set[str] = {key for key, check in self.category_checks.items() if check.isChecked()}
+        minimum: int = self.min_slider.value() * 60
+        maximum: int = self.max_slider.value() * 60
         self.results.clear()
         matches: list[tuple[str, Path]] = []
 
         if WORKOUTS_DIR.exists():
             for filename in sorted(WORKOUTS_DIR.rglob("*.wo")):
+
                 try:
                     workout = load_workout(filename)
                 except (OSError, ValueError, TypeError):
                     continue
-                if not workout.steps or not minimum <= workout.total_seconds <= maximum:
+
+                if (
+                    not workout.steps
+                    or not minimum <= workout.total_seconds <= maximum
+                ):
                     continue
+
                 # FIELD is stored as comma-separated category keys in .wo files.
-                categories = {part.strip().upper() for part in (workout.field or "").split(",")}
+                categories: set[str] = {
+                    part.strip().upper()
+                    for part in (workout.field or "").split(",")
+                }
                 if selected_categories and not selected_categories.issubset(categories):
                     continue
-                title = workout.title or filename.stem
-                duration = format_duration(workout.total_seconds)
-                field = workout.field or get_text("FIELD_CATEGORY_OTHER")
+
+                title: str = workout.title or filename.stem
+                duration: str = format_duration(workout.total_seconds)
+                field: str = workout.field or get_text("FIELD_CATEGORY_OTHER")
                 matches.append((f"{title}  —  {duration}  —  {field}", filename))
 
         for label, filename in matches:
@@ -130,7 +140,7 @@ class WorkoutFinderDialog(QDialog):
             item.setData(Qt.ItemDataRole.UserRole, str(filename))
             self.results.addItem(item)
 
-        self.result_count.setText(get_text("WORKOUT_FINDER_RESULT_COUNT").format(count=len(matches)))
+        self.result_count.setText(get_text("WORKOUT_FINDER_RESULT_COUNT").format(count= len(matches)))
 
     # -------------------------------------------------------------------------
     def _accept_selected(self, *_args) -> None:
@@ -139,5 +149,6 @@ class WorkoutFinderDialog(QDialog):
         if item is None:
             QMessageBox.information(self, self.windowTitle(), get_text("WORKOUT_FINDER_SELECT_ONE"))
             return
+
         self.selected_filename = Path(item.data(Qt.ItemDataRole.UserRole))
         self.accept()

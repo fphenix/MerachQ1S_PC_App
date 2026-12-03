@@ -30,10 +30,12 @@ class Language:
 
     # -------------------------------------------------------------------------
     def get_text(self, key: str) -> str:
+
         if key not in self._texts.keys():
              raise RuntimeError(
                 f"Err: Key {key} does not exist in lang.json"
             )
+
         return self._texts[key]
 
     # -------------------------------------------------------------------------
@@ -62,6 +64,7 @@ def init_language(language: str) -> None:
 
 # =============================================================================
 def get_text(key: str) -> str:
+
     if _language is None:
         raise RuntimeError(
             "Language not initialized"
@@ -72,6 +75,7 @@ def get_text(key: str) -> str:
 # =============================================================================
 def get_language() -> str:
     """Return the currently initialized language code."""
+
     if _language is None:
         raise RuntimeError("Language not initialized")
     return _language.language

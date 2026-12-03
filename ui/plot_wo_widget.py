@@ -32,7 +32,7 @@ class WorkoutPlotWidget(FigureCanvas):
         parent: QWidget | None = None,
     ) -> None:
 
-        self.current_workout = None
+        self.current_workout: Workout|None = None
 
         figure = Figure(
             figsize= (10, 5)
@@ -91,12 +91,12 @@ class WorkoutPlotWidget(FigureCanvas):
 
         ax.clear()
 
-        total_minutes = (
+        total_minutes: float = (
             workout.total_seconds
             / 60.0
         )
 
-        xmax = max(
+        xmax: float = max(
             total_minutes,
             1.0
         )
@@ -153,18 +153,18 @@ class WorkoutPlotWidget(FigureCanvas):
             "white"
         )
 
-        current_time = 0.0
-        previous_spm = None
+        current_time: float = 0.0
+        previous_spm: int|None = None
         parts_set: set[str] = set()
 
         for step in workout.steps:
 
-            duration_minutes = step.duration_seconds / 60.0
+            duration_minutes: float = step.duration_seconds / 60.0
 
-            x0 = current_time
-            x1 = current_time + duration_minutes
+            x0: float = current_time
+            x1: float = current_time + duration_minutes
 
-            color = INTENSITY_COLORS.get(
+            color: str = INTENSITY_COLORS.get(
                 step.intensity,
                 "black",
             )
@@ -241,7 +241,7 @@ class WorkoutPlotWidget(FigureCanvas):
                 pad= 10,
             )
 
-        handle_intensity = [
+        handle_intensity: list[Line2D] = [
             Line2D(
                 [0], [0],
                 color= color, lw= 4,
@@ -259,7 +259,7 @@ class WorkoutPlotWidget(FigureCanvas):
         ax.add_artist(intensity_legend)
 
         if parts_set:
-            handle_part = [
+            handle_part: list[Line2D] = [
                 Line2D(
                     [], [],
                     color= "none",

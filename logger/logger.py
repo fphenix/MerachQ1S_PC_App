@@ -33,7 +33,7 @@ class CsvLogger:
         self._file = None
         self.filename: Path | None = None
         self.log_format: str = LOGGER_FORMAT
-        self.writer = None
+        self.writer: csv.Writer = None
         self.workout_file: str | None = None
         self.game_names: list[str] = []
         self.session_started_at: datetime | None = None
@@ -56,14 +56,14 @@ class CsvLogger:
         self.last_pc_time = None
         self._has_data = False
         self.session_started_at = datetime.now().astimezone()
-        self.game_names = []
+        self.game_names: list[str] = []
 
         self.logs_dir.mkdir(
             parents= True,
             exist_ok= True,
         )
 
-        logbasename = "replay" if USE_REPLAY else "session"
+        logbasename: str = "replay" if USE_REPLAY else "session"
 
         self.filename = (
             self.logs_dir
@@ -79,9 +79,9 @@ class CsvLogger:
             encoding= FILE_ENCODING,
         )
 
-        self.last_flush_time = 0.0  # time.monotonic()
+        self.last_flush_time: float = 0.0  # time.monotonic()
 
-        self.last_stroke_time = time.monotonic()
+        self.last_stroke_time: float = time.monotonic()
 
         self._write_header()
 
@@ -92,7 +92,7 @@ class CsvLogger:
         # Titre
         #
 
-        mode = f"Replay x{REPLAY_SPEED} {REPLAY_FILE}" if USE_REPLAY else "Logger"
+        mode: str = f"Replay x{REPLAY_SPEED} {REPLAY_FILE}" if USE_REPLAY else "Logger"
 
         self.writer.writerow([
             f"{self.rower_name} PC {mode}",
@@ -128,6 +128,7 @@ class CsvLogger:
 
         if name:
             self.game_names.append(name)
+
         self._update_workout_header()
 
     # -------------------------------------------------------------------------
@@ -213,7 +214,7 @@ class CsvLogger:
     def _periodic_flush(self) -> None:
         """ Flush périodique. """
 
-        now = time.monotonic()
+        now: float = time.monotonic()
 
         if calc_deltatime(now, self.last_flush_time) >= LOGGER_FLUSH_PERIOD:
             self.flush()
@@ -233,7 +234,7 @@ class CsvLogger:
         # Si aucun coup n'a été détecté depuis un certain temps,
         # force un flush du fichier.
 
-        now = time.monotonic()
+        now: float = time.monotonic()
 
         if calc_deltatime(now, self.last_stroke_time) >= LOGGER_END_SESSION_TIMEOUT:
             self.flush()
@@ -264,7 +265,7 @@ class CsvLogger:
 
         self.packet += 1
 
-        now = time.perf_counter()
+        now: float = time.perf_counter()
 
         if self.last_pc_time is None:
             delta_time = 0.0
@@ -295,8 +296,8 @@ class CsvLogger:
         # si on veut un zip, on compresse le csv puis on l'efface
         elif self.log_format == LOGGER_FORMAT_ZIP:
 
-            ext = f".{LOGGER_FORMAT_ZIP}"
-            zip_filename = self.filename.with_suffix(ext)
+            ext: str = f".{LOGGER_FORMAT_ZIP}"
+            zip_filename: Path = self.filename.with_suffix(ext)
 
             with zipfile.ZipFile(
                 zip_filename,

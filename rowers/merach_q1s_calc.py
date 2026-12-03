@@ -41,6 +41,7 @@ from rowers.power_calibration import WorkoutPowerCalibration
 from rowers.power_calib_data import PowerCalibrationContext
 
 from workout.workout import Workout
+from workout.step import WorkoutStep
 
 # =============================================================================
 class MerachQ1SCalc:
@@ -65,7 +66,7 @@ class MerachQ1SCalc:
         self.settings: Settings = settings
 
         self.power_calibration = WorkoutPowerCalibration(
-            machine_scale=WorkoutPowerCalibration.POWER_SCALE
+            machine_scale= WorkoutPowerCalibration.POWER_SCALE
         )
         self.power_calibration_context = PowerCalibrationContext()
         self.power_calibration_workout: Workout | None = None
@@ -93,7 +94,7 @@ class MerachQ1SCalc:
 
         self.last_strokes: int = 0
 
-        self.splits: list = []
+        self.splits: list[list[float]] = []
 
     # -------------------------------------------------------------------------
     def process(
@@ -102,15 +103,15 @@ class MerachQ1SCalc:
         delta_elapsed: float,
     ) -> dict:
 
-        elapsed_time = float(data.get("elapsed_time", 0.0))
+        elapsed_time: float = float(data.get("elapsed_time", 0.0))
 
         #
         # Power : venant du Q1S
         #         Note: la raw power venant du Q1S est trop basse, nous devons la recalibrer
         #
 
-        raw_power = float(data.get("raw_power", 0.0))
-        raw_stroke_rate = float(
+        raw_power: float = float(data.get("raw_power", 0.0))
+        raw_stroke_rate: float = float(
             data.get("raw_stroke_rate", 0.0)
         )
 
@@ -128,13 +129,13 @@ class MerachQ1SCalc:
 
         self.last_calibration = p_calibration
         
-        power = p_calibration.power
+        power: float = p_calibration.power
 
         #
         # Vitesse : recalculée à partir de power
         #
 
-        speed = self._q1s_calc_speed(power, self.DRAG_FACTOR)
+        speed: float = self._q1s_calc_speed(power, self.DRAG_FACTOR)
 
         # NOTE: Power's values (raw data from the Q1S machine) are weird:
         # Raw_Power is about half of Raw_Power_Avg. Hence using Raw_Power_Avg
@@ -156,23 +157,23 @@ class MerachQ1SCalc:
         #                 distance et temps, see NOTE above.
         #
 
-        speed_avg = calc_speed_avg(self.distance, elapsed_time)
+        speed_avg: float = calc_speed_avg(self.distance, elapsed_time)
 
         #
         # Split (temps (s) aux 500m) : recalculé à partir de speed
         # Split Average : recalculé à partir de speed_avg
         #
 
-        split = calc_split500(speed, self.settings.split_length)
-        split_avg = calc_split500(speed_avg, self.settings.split_length)
+        split: float = calc_split500(speed, self.settings.split_length)
+        split_avg: float = calc_split500(speed_avg, self.settings.split_length)
 
         #
         # Pace inst (from speed) in s/m
         # Pace avg (from distance total and elapsed time) in s/m
         #
 
-        pace_inst = calc_pace(speed)
-        pace_avg = calc_pace(self.distance, elapsed_time)
+        pace_inst: float = calc_pace(speed)
+        pace_avg: float = calc_pace(self.distance, elapsed_time)
 
         self.splits = self._q1s_update_splits_list(
             self.splits,
@@ -185,7 +186,7 @@ class MerachQ1SCalc:
         # Calories inst: recalculé à partir de power
         #
 
-        calories_rate = self._q1s_calc_calories_rate(
+        calories_rate: float = self._q1s_calc_calories_rate(
             power= power,
             calo_per_w= self.CALORIES_PER_WATT,
             calo_offset= self.CALORIE_OFFSET,
@@ -198,7 +199,7 @@ class MerachQ1SCalc:
         # Cadences (Strokes per minute) : Delta, Inst et Inst lissée
         #
 
-        stroke_count = int(data.get("stroke_count", 0))
+        stroke_count: int = int(data.get("stroke_count", 0))
 
         delta_strokes, cadence_inst, cadence = self._q1s_calc_cadence_inst(
             stroke_count= stroke_count,
@@ -250,7 +251,7 @@ class MerachQ1SCalc:
         # Power average (recalculée)
         #
 
-        power_avg = calc_power_avg(
+        power_avg: float = calc_power_avg(
             work= self.work_j, 
             total_time= elapsed_time
         )
@@ -313,7 +314,7 @@ class MerachQ1SCalc:
         delta_elapsed: float,
     ) -> tuple[int, float, float]:
 
-        delta_strokes = calc_delta(stroke_count, self.last_strokes)
+        delta_strokes: int = calc_delta(stroke_count, self.last_strokes)
 
         # Update the reference BEFORE any early return.
         self.last_strokes = stroke_count
@@ -326,8 +327,8 @@ class MerachQ1SCalc:
             if not self.cadence_history:
                 return 0, 0.0, 0.0
 
-            cadence_inst = self.cadence_history[-1]
-            cadence = calc_average(self.cadence_history)
+            cadence_inst: float = self.cadence_history[-1]
+            cadence: float = calc_average(self.cadence_history)
 
             return 0, cadence_inst, cadence
 
@@ -337,9 +338,9 @@ class MerachQ1SCalc:
 
         else:
 
-            step = delta_elapsed / float(delta_strokes)
+            step: float = delta_elapsed / float(delta_strokes)
 
-            first_time = calc_deltatime(elapsed_time, delta_elapsed) + step
+            first_time: float = calc_deltatime(elapsed_time, delta_elapsed) + step
 
             for i in range(delta_strokes):
                 self.stroke_times.append(
@@ -349,7 +350,7 @@ class MerachQ1SCalc:
         if len(self.stroke_times) < self.CADENCE_WINDOW:
             return delta_strokes, 0.0, 0.0
 
-        delta_time = calc_deltatime(
+        delta_time: float = calc_deltatime(
             self.stroke_times[-1],
             self.stroke_times[-self.CADENCE_WINDOW],
         )
@@ -394,14 +395,14 @@ class MerachQ1SCalc:
                 spm= raw_stroke_rate,
             )
 
-        workout_elapsed = clamp_to_zero(
+        workout_elapsed: float = clamp_to_zero(
             calc_deltatime(
                 elapsed_time,
                 self.power_calibration_workout_start_elapsed
             )
         )
 
-        step_info = self.power_calibration_workout.find_step(
+        step_info: tuple[int, float] | None = self.power_calibration_workout.find_step(
             workout_elapsed
         )
 
@@ -414,7 +415,7 @@ class MerachQ1SCalc:
             )
 
         step_index, step_elapsed = step_info
-        step = self.power_calibration_workout.steps[step_index]
+        step: WorkoutStep = self.power_calibration_workout.steps[step_index]
 
         return replace(
             context,
@@ -524,22 +525,22 @@ class MerachQ1SCalc:
         split_length: float,
     ) -> list[list[float]]:
 
-        completed_splits = [
+        completed_splits: list[list[float]] = [
             split
             for split in splits_list
             if split[0] >= split_length
         ]
 
-        completed_distance = (
+        completed_distance: float = (
             len(completed_splits) * split_length
         )
-        completed_time = sum(
+        completed_time: float = sum(
             split[1]
             for split in completed_splits
         )
 
-        current_distance = calc_delta(distance, completed_distance)
-        current_time = calc_deltatime(elapsed_time, completed_time)
+        current_distance: float = calc_delta(distance, completed_distance)
+        current_time: float = calc_deltatime(elapsed_time, completed_time)
 
         if current_distance <= 0.0:
             return splits_list

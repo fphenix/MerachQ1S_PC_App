@@ -65,7 +65,7 @@ class WorkoutSplitCalculator:
 
         distance = clamp_to_zero(distance)
 
-        step_info = self.workout.find_step(
+        step_info: tuple = self.workout.find_step(
             workout_elapsed
         )
 
@@ -100,7 +100,7 @@ class WorkoutSplitCalculator:
                 + step_duration
             )
 
-            boundary_distance = (
+            boundary_distance: float = (
                 self._interpolate_distance(
                     boundary_elapsed,
                     distance,
@@ -198,7 +198,7 @@ class WorkoutSplitCalculator:
         distance: float,
     ) -> None:
 
-        split = self.splits[index]
+        split: WorkoutSplit = self.splits[index]
 
         split.elapsed = clamp_to_zero(elapsed)
 
@@ -230,14 +230,14 @@ class WorkoutSplitCalculator:
         ):
             return current_distance
 
-        delta_elapsed = calc_deltatime(
+        delta_elapsed: float = calc_deltatime(
             current_elapsed, self._previous_elapsed
         )
 
         if delta_elapsed <= 0.0:
             return current_distance
 
-        ratio = calc_deltatime(
+        ratio: float = calc_deltatime(
             target_elapsed, self._previous_elapsed
         ) / delta_elapsed
 

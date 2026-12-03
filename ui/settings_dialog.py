@@ -300,9 +300,9 @@ class SettingsDialog(QDialog):
     # ------------------------------------------------------------------
     def _update_level_display(self, value: int) -> None:
         
-        level_norm = value / 100.0
-        level_key = profile_level_key_from_norm(level_norm)
-        level_text = get_text(f"PROFILE_LEVEL_{level_key}")
+        level_norm: float = value / 100.0
+        level_key: str = profile_level_key_from_norm(level_norm)
+        level_text: str = get_text(f"PROFILE_LEVEL_{level_key}")
         self.level_value_label.setText(
             f"{level_text} ({level_norm:.2f})"
         )

@@ -61,8 +61,8 @@ class HistoryFilterProxyModel(QSortFilterProxyModel):
     def filterAcceptsRow(self, source_row: int, source_parent: QModelIndex) -> bool:
 
         model = self.sourceModel()
-        values = []
-        display_values = []
+        values: list[str] = []
+        display_values: list[str] = []
         for column in range(model.columnCount()):
             index = model.index(source_row, column, source_parent)
             values.append(str(model.data(index, Qt.ItemDataRole.UserRole) or ""))
@@ -70,21 +70,18 @@ class HistoryFilterProxyModel(QSortFilterProxyModel):
 
         # Les deux champs de filtre reposent sur les valeurs brutes du JSON,
         # et non sur les textes formatés visibles dans le tableau.
-        activity_type = values[COLUMN_INDEX["activity_type"]]
-        """ LEGACY SUPPORT:
-        # Legacy: Compatibilité avec les anciens historiques qui stockaient
-        # les libellés français comme valeurs de logique.
-        activity_type = {
-            "Jeu": HistoryManager.HistoryActivityType.GAME.value,
-            "Workout": HistoryManager.HistoryActivityType.WORKOUT.value,
-            "Libre": HistoryManager.HistoryActivityType.FREE.value,
-        }.get(activity_type, activity_type)
-        """
-        workout = values[COLUMN_INDEX["workout_file"]]
-        if self.activity_type_filter and activity_type != self.activity_type_filter:
+        activity_type: str = values[COLUMN_INDEX["activity_type"]]
+        workout: str = values[COLUMN_INDEX["workout_file"]]
+
+        if (
+            self.activity_type_filter
+            and activity_type != self.activity_type_filter
+        ):
             return False
+
         if self.workout_filter and workout != self.workout_filter:
             return False
+
         if self.text_filter and not any(
             self.text_filter.casefold() in value.casefold()
             for value in values + display_values
@@ -205,7 +202,7 @@ class HistoryDialog(QDialog):
         self.workout_filter.currentIndexChanged.connect(self._apply_filters)
         self.search_edit.textChanged.connect(self._apply_filters)
 
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, parent=self)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, parent= self)
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
 
@@ -220,7 +217,7 @@ class HistoryDialog(QDialog):
     def _load(self, filename: Path) -> None:
 
         try:
-            document = json.loads(filename.read_text(encoding=FILE_ENCODING))
+            document = json.loads(filename.read_text(encoding= FILE_ENCODING))
             sessions = document.get("sessions", [])
             if not isinstance(sessions, list):
                 sessions = []
@@ -228,11 +225,12 @@ class HistoryDialog(QDialog):
         except (OSError, ValueError, TypeError):
             sessions = []
 
-        workout_files = sorted({
+        workout_files: list[str] = sorted({
             str(session.get("workout_file"))
             for session in sessions
             if isinstance(session, dict) and session.get("workout_file")
-        }, key=str.casefold)
+        }, key= str.casefold)
+
         for workout_file in workout_files:
             self.workout_filter.addItem(workout_file, workout_file)
 
@@ -240,7 +238,7 @@ class HistoryDialog(QDialog):
             if not isinstance(session, dict):
                 continue
 
-            items = []
+            items: list[QStandardItem] = []
             for key, _label in COLUMNS:
                 value = session.get(key)
                 if key == "activity_type" and not value:
@@ -250,42 +248,27 @@ class HistoryDialog(QDialog):
                         value = HistoryManager.HistoryActivityType.WORKOUT.value
                     else:
                         value = HistoryManager.HistoryActivityType.FREE.value
+
                 display_value = value
+
                 if key == "activity" and value in ("free_session", "Séance libre"):
                     display_value = get_text("HISTORY_FREE_SESSION")
+
                 if key == "activity_type":
-                    """ LEGACY SUPPORT:
-                    legacy_types = {
-                        "Jeu": HistoryManager.HistoryActivityType.GAME.value,
-                        "Workout": HistoryManager.HistoryActivityType.WORKOUT.value,
-                        "Libre": HistoryManager.HistoryActivityType.FREE.value,
-                    }
-                    normalized = legacy_types.get(value, value)
-                    display_value = {
-                        HistoryManager.HistoryActivityType.GAME.value: get_text("HISTORY_FILTER_GAME"),
-                        HistoryManager.HistoryActivityType.WORKOUT.value: get_text("HISTORY_FILTER_WORKOUT"),
-                        HistoryManager.HistoryActivityType.FREE.value: get_text("HISTORY_FILTER_FREE"),
-                    }.get(normalized, value)
-                    """
                     display_value = {
                         HistoryManager.HistoryActivityType.GAME.value: get_text("HISTORY_FILTER_GAME"),
                         HistoryManager.HistoryActivityType.WORKOUT.value: get_text("HISTORY_FILTER_WORKOUT"),
                         HistoryManager.HistoryActivityType.FREE.value: get_text("HISTORY_FILTER_FREE"),
                     }.get(value, value)
+
                 item = QStandardItem(format_history_value(key, display_value))
                 item.setEditable(False)
+
                 if isinstance(value, (int, float)):
                     item.setData(float(value), Qt.ItemDataRole.UserRole)
                 else:
                     role_value = value or ""
-                    """ LEGACY SUPPORT:
-                    if key == "activity_type":
-                        role_value = {
-                            "Jeu": HistoryManager.HistoryActivityType.GAME.value,
-                            "Workout": HistoryManager.HistoryActivityType.WORKOUT.value,
-                            "Libre": HistoryManager.HistoryActivityType.FREE.value,
-                        }.get(role_value, role_value)
-                    """
                     item.setData(role_value, Qt.ItemDataRole.UserRole)
                 items.append(item)
+
             self.model.appendRow(items)

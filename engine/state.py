@@ -45,7 +45,7 @@ class RowState:
 
         self._session_rebase_pending: bool = False
 
-        self._distance_history = deque(maxlen=10000)
+        self._distance_history = deque(maxlen= 10000)
         self._distance_history_index: int = 0
 
     # -------------------------------------------------------------------------
@@ -119,12 +119,13 @@ class RowState:
                 # Si le Q1S est physiquement remis à zéro en cours de séance,
                 # ses compteurs temps ET coups chutent ensemble. Ne pas confondre
                 # cela avec le glitch observé sur le compteur de coups seul.
-                raw_counters_reset = (
+                raw_counters_reset: bool = (
                     self._last_raw_elapsed_time is not None
                     and self._last_raw_stroke_count is not None
                     and raw_elapsed < self._last_raw_elapsed_time - 3.0
                     and raw_strokes < self._last_raw_stroke_count - 2
                 )
+
                 if raw_counters_reset:
                     self._elapsed_offset = raw_elapsed
                     self._stroke_offset = raw_strokes
@@ -133,6 +134,7 @@ class RowState:
                     self._distance_history_index = 0
                     self.delta_strokes = 0
                     self.stroke_event = False
+
                     if self.rower is not None:
                         self.rower.reset_session_metrics()
 

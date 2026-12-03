@@ -37,9 +37,11 @@ class HistoryManager:
 
         self.started_at = started_at or datetime.now().astimezone()
         self._finalized = False
+        
         if self.started_at.tzinfo is None:
             self.started_at = self.started_at.astimezone()
-        self.games = []
+
+        self.games: list[dict[str, str]] = []
 
     # -------------------------------------------------------------------------
     def register_game(self, game_id: str, title: str) -> None:
@@ -69,7 +71,7 @@ class HistoryManager:
         if not filename.exists():
             return {"schema_version": 1, "sessions": []}
         
-        with filename.open("r", encoding=FILE_ENCODING) as file:
+        with filename.open("r", encoding= FILE_ENCODING) as file:
             document = json.load(file)
 
         if not isinstance(document, dict) or not isinstance(document.get("sessions"), list):
@@ -95,18 +97,20 @@ class HistoryManager:
 
         strokes = self._positive(rowerdata.stroke_count)
         distance = self._positive(rowerdata.distance)
+
         # Seules les sessions réelles sur Q1S autorisent l'enregistrement.
         if not strokes:
             return None
 
         counts = Counter(game["title"] for game in self.games)
-        ordered_titles = []
+
+        ordered_titles: list[str] = []
         for game in self.games:
-            title = game["title"]
+            title: str = game["title"]
             if title not in ordered_titles:
                 ordered_titles.append(title)
 
-        games_text = ", ".join(
+        games_text: str = ", ".join(
             f"{title} (x{counts[title]})" if counts[title] > 1 else title
             for title in ordered_titles
         )
@@ -122,12 +126,12 @@ class HistoryManager:
             activity = get_text("HISTORY_FILTER_FREE")
 
         duration = self._positive(rowerdata.elapsed_time)
-        session = {
+        session: dict = {
             "id": str(uuid4()),
             "source_id": None,
             "date": self.started_at.date().isoformat(),
             "time": self.started_at.strftime("%H:%M:%S"),
-            "started_at": self.started_at.isoformat(timespec="seconds"),
+            "started_at": self.started_at.isoformat(timespec= "seconds"),
             "activity_type": activity_type.value,
             "activity": activity,
             "games": self.games.copy(),
@@ -151,11 +155,13 @@ class HistoryManager:
             session["average_cadence_spm"] = self._positive(
                 60.0 * strokes / duration
             )
+
         if duration and distance:
             session["average_speed_m_s"] = self._positive(distance / duration)
             session["average_split_500m_seconds"] = self._positive(
                 500.0 * duration / distance
             )
+
         if strokes and distance:
             session["average_distance_per_stroke_m"] = self._positive(distance / strokes)
 
@@ -167,27 +173,30 @@ class HistoryManager:
     # -------------------------------------------------------------------------
     def _append(self, session: dict) -> None:
 
-        self.filename.parent.mkdir(parents=True, exist_ok=True)
-        document = self._read_document(self.filename)
-        known_ids = {
+        self.filename.parent.mkdir(parents= True, exist_ok= True)
+        document: dict = self._read_document(self.filename)
+        known_ids: dict = {
             item.get("id") for item in document["sessions"]
             if isinstance(item, dict)
         }
+
         if session["id"] in known_ids:
             return
+
         document["sessions"].append(session)
         document["sessions"].sort(
-            key=lambda item: (item.get("started_at") or "", item.get("id") or "")
+            key= lambda item: (item.get("started_at") or "", item.get("id") or "")
         )
 
         fd, temporary_name = tempfile.mkstemp(
-            prefix=f".{self.filename.name}.", suffix=".tmp",
-            dir=self.filename.parent,
+            prefix= f".{self.filename.name}.",
+            suffix= ".tmp",
+            dir= self.filename.parent,
         )
 
         try:
-            with os.fdopen(fd, "w", encoding=FILE_ENCODING, newline="\n") as file:
-                json.dump(document, file, indent=2, ensure_ascii=False)
+            with os.fdopen(fd, "w", encoding= FILE_ENCODING, newline= "\n") as file:
+                json.dump(document, file, indent= 2, ensure_ascii= False)
                 file.write("\n")
             os.replace(temporary_name, self.filename)
 

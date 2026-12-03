@@ -71,7 +71,7 @@ class SplitListWidget(QFrame):
         self._display_mode: str | None = None
         self._last_workout_step: int | None = None
         self._split_labels: list = []
-        self._split_columns: list = []
+        self._split_columns: list[QWidget] = []
 
         # QTimer
         self._scroll_timer = QTimer(self)
@@ -203,7 +203,7 @@ class SplitListWidget(QFrame):
         self.content_layout.activate()
         self.content.adjustSize()
 
-        column_index = (
+        column_index: int = (
             self._scroll_target_index
             // self.ROWS_PER_COLUMN
         )
@@ -211,9 +211,9 @@ class SplitListWidget(QFrame):
         if column_index >= len(self._split_columns):
             return
 
-        column = self._split_columns[column_index]
+        column: QWidget = self._split_columns[column_index]
 
-        x = column.geometry().left()
+        x: int = column.geometry().left()
 
         scrollbar = self.scroll.horizontalScrollBar()
 
@@ -230,7 +230,7 @@ class SplitListWidget(QFrame):
         while self.content_layout.count():
 
             item = self.content_layout.takeAt(0)
-            widget = item.widget()
+            widget: QWidget = item.widget()
 
             if widget is not None:
                 widget.deleteLater()
@@ -243,12 +243,12 @@ class SplitListWidget(QFrame):
 
         while len(self._split_labels) < count:
 
-            index = len(self._split_labels)
-            column_index = index // self.ROWS_PER_COLUMN
+            index: int = len(self._split_labels)
+            column_index: int = index // self.ROWS_PER_COLUMN
 
             if column_index == len(self._split_columns):
 
-                column = QWidget()
+                column: QWidget = QWidget()
 
                 column_layout = QVBoxLayout(column)
                 column_layout.setContentsMargins(0, 0, 0, 0)
@@ -293,11 +293,9 @@ class SplitListWidget(QFrame):
         target_index: int | None = None,
     ) -> None:
 
-        new_count = len(lines)
+        new_count: int = len(lines)
 
-        mode_changed = (
-            mode != self._display_mode
-        )
+        mode_changed: bool = (mode != self._display_mode)
 
         self._display_mode = mode
 
@@ -375,8 +373,8 @@ class SplitListWidget(QFrame):
         splits: list[list[float]],
     ) -> None:
 
-        old_count = len(self._split_labels)
-        new_count = len(splits)
+        old_count: int = len(self._split_labels)
+        new_count: int = len(splits)
 
         if new_count == 0:
             self._last_workout_step = None
@@ -386,20 +384,20 @@ class SplitListWidget(QFrame):
             )
             return
 
-        lines: list = []
+        lines: list[str] = []
 
         for index, (distance, elapsed) in enumerate(
             splits,
             start= 1,
         ):
 
-            split = calc_full_split(
+            split: float = calc_full_split(
                 distance= distance,
                 time= elapsed,
                 split_length= self.split_length,
             )
 
-            suffix = (
+            suffix: str = (
                 get_text("SPLIT_CURRENT")
                 if index == new_count
                 else ""
@@ -416,7 +414,7 @@ class SplitListWidget(QFrame):
         #
         # Nouvelle ligne : l'ancien dernier perd "en cours"
         # et le nouveau dernier devient courant.
-        update_from = clamp_to_zero(old_count - 1)
+        update_from: int = clamp_to_zero(old_count - 1)
 
         self._set_lines(
             lines,
@@ -433,7 +431,7 @@ class SplitListWidget(QFrame):
         current_step: int | None,
     ) -> None:
 
-        lines: list = []
+        lines: list[str] = []
 
         for index, step in enumerate(
             workout.steps,
@@ -461,11 +459,11 @@ class SplitListWidget(QFrame):
 
             if index < len(splits):
 
-                split = splits[index]
+                split: WorkoutSplit = splits[index]
 
-                elapsed = split.elapsed
-                distance = split.distance
-                value = split.value
+                elapsed: float = split.elapsed
+                distance: float = split.distance
+                value: float = split.value
 
             else:
 
@@ -473,19 +471,14 @@ class SplitListWidget(QFrame):
                 distance = 0.0
                 value = 0.0
 
-            elapsed_text = format_time(
+            elapsed_text: str = format_time(
                 elapsed
             )
 
             if distance > 0.0:
 
-                distance_text = (
-                    f"{distance:.0f} m"
-                )
-
-                split_text = format_split(
-                    value
-                )
+                distance_text: str = f"{distance:.0f} m"
+                split_text: str = format_split(value)
 
             else:
 
@@ -498,7 +491,7 @@ class SplitListWidget(QFrame):
 
             if index == current_step:
 
-                progress = (
+                progress: float = (
                     elapsed
                     / step.duration_seconds
                     * 100.0
@@ -512,7 +505,7 @@ class SplitListWidget(QFrame):
                     100.0
                 )
 
-                extra = f"{progress:.0f}%"
+                extra: str = f"{progress:.0f}%"
 
             # ----------------------------------------------------------
             # Step terminé
@@ -547,7 +540,7 @@ class SplitListWidget(QFrame):
             update_from = 0
 
         else:
-            update_from = min(
+            update_from: int = min(
                 self._last_workout_step,
                 current_step
                 if current_step is not None
@@ -559,7 +552,7 @@ class SplitListWidget(QFrame):
         # Avant le démarrage du workout, on veut toujours voir le step 1.
         # --------------------------------------------------------------
 
-        target_index = 0 if current_step is None else current_step
+        target_index: int = 0 if current_step is None else current_step
 
         self._set_lines(
             lines,

@@ -88,13 +88,13 @@ class FieldSelectorDialog(QDialog):
     # -------------------------------------------------------------------------
     def get_selection(self) -> tuple[list[str], str]:
 
-        keys = [
+        keys: list[str] = [
             key
             for key, checkbox in self.checkboxes.items()
             if checkbox.isChecked()
         ]
 
-        other = (
+        other: str = (
             self.other_edit.text().strip()
             if self.other_checkbox.isChecked()
             else ""

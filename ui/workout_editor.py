@@ -45,7 +45,7 @@ class WorkoutEditorDialog(QDialog):
         super().__init__(parent)
 
         self.workout: Workout | None = workout
-        self.step_editors: list = []
+        self.step_editors: list[WorkoutStepEditor] = []
 
         self.field_keys: list[str] = []
         self.field_other: str = ""
@@ -188,7 +188,7 @@ class WorkoutEditorDialog(QDialog):
     # -------------------------------------------------------------------------
     def _update_total(self) -> None:
 
-        total_time = sum(
+        total_time: float = sum(
             editor.get_duration_seconds()
             for editor in self.step_editors
         )
@@ -198,7 +198,7 @@ class WorkoutEditorDialog(QDialog):
             f"{format_time(total_time)}"
         )
 
-        nb_strokes = sum(
+        nb_strokes: int = sum(
             round(editor.get_duration_seconds() *
             editor.get_spm() / 60.0)
             for editor in self.step_editors
@@ -218,16 +218,16 @@ class WorkoutEditorDialog(QDialog):
             self.step_editors.append(editor)
             self.steps_layout.addWidget(editor)
         else:
-            index = self.step_editors.index(after) + 1
+            index: int = self.step_editors.index(after) + 1
             self.step_editors.insert(index, editor)
             self.steps_layout.insertWidget(index, editor)
 
         editor.remove_button.clicked.connect(
-            lambda checked=False, e=editor: self._callback_remove_step(e)
+            lambda checked= False, e= editor: self._callback_remove_step(e)
         )
 
         editor.add_button.clicked.connect(
-            lambda checked=False, e=editor: self._add_step(e)
+            lambda checked= False, e= editor: self._add_step(e)
         )
 
         editor.sig_duration_changed.connect(
@@ -285,16 +285,16 @@ class WorkoutEditorDialog(QDialog):
     # -------------------------------------------------------------------------
     def _build_workout_text(self) -> str:
 
-        title = self.title_edit.text().strip()
-        field = self._get_field_text()
+        title: str = self.title_edit.text().strip()
+        field: str = self._get_field_text()
 
-        lines = [
+        lines: list[str] = [
             f"{WO_KEYWORD["Title"]} {title}",
             f"{WO_KEYWORD["Field"]} {field}",
         ]
 
         for editor in self.step_editors:
-            values = editor.get_values()
+            values: dict = editor.get_values()
 
             if values["comment"]:
                 lines.append(
@@ -308,7 +308,7 @@ class WorkoutEditorDialog(QDialog):
 
             duration = values["duration_seconds"]
 
-            line = (
+            line: str = (
                 f"{duration:g} "
                 f"{values['spm']} "
                 f"{values['intensity']}"
@@ -324,9 +324,9 @@ class WorkoutEditorDialog(QDialog):
     # -------------------------------------------------------------------------
     def _save_to_file(self) -> bool:
 
-        text = self._build_workout_text()
+        text: str = self._build_workout_text()
 
-        filename_stem = self.filename_edit.text().strip()
+        filename_stem: str = self.filename_edit.text().strip()
 
         # Édition d'un Workout existant
         if self.workout is not None:
@@ -404,8 +404,8 @@ class WorkoutEditorDialog(QDialog):
     # -------------------------------------------------------------------------
     def _callback_save_wo(self) -> None:
 
-        filename = self.filename_edit.text().strip()
-        title = self.title_edit.text().strip()
+        filename: str = self.filename_edit.text().strip()
+        title: str = self.title_edit.text().strip()
 
         if not filename:
             QMessageBox.warning(
@@ -423,7 +423,7 @@ class WorkoutEditorDialog(QDialog):
             )
             return
 
-        invalid_chars = '<>:"/\\|?*'
+        invalid_chars: str = '<>:"/\\|?*'
 
         if any(char in filename for char in invalid_chars):
             QMessageBox.warning(
@@ -442,9 +442,9 @@ class WorkoutEditorDialog(QDialog):
     def _callback_field_clicked(self) -> None:
 
         dialog = FieldSelectorDialog(
-            selected_keys=self.field_keys,
-            other_text=self.field_other,
-            parent=self,
+            selected_keys= self.field_keys,
+            other_text= self.field_other,
+            parent= self,
         )
 
         if dialog.exec() != QDialog.DialogCode.Accepted:
@@ -459,7 +459,7 @@ class WorkoutEditorDialog(QDialog):
     # -------------------------------------------------------------------------
     def _update_field_display(self) -> None:
 
-        labels = [
+        labels: list[str] = [
             get_text(f"FIELD_CATEGORY_{key}")
             for key in self.field_keys
         ]
@@ -476,8 +476,8 @@ class WorkoutEditorDialog(QDialog):
     # -------------------------------------------------------------------------
     def _set_field_from_text(self, field: str) -> None:
 
-        self.field_keys = []
-        other_values = []
+        self.field_keys: list[str] = []
+        other_values: list[str] = []
 
         for value in field.split(","):
             value = value.strip()
@@ -496,7 +496,7 @@ class WorkoutEditorDialog(QDialog):
     # -------------------------------------------------------------------------
     def _get_field_text(self) -> str:
 
-        values = list(self.field_keys)
+        values: list[str] = list(self.field_keys)
 
         if self.field_other:
             values.append(self.field_other)

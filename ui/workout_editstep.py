@@ -330,8 +330,8 @@ class WorkoutStepEditor(QWidget):
         """Set the duration using the most natural unit."""
 
         if duration_seconds % 3600 == 0:
-            unit_key = "h" # This is the key in DURATION_UNITS
-            value = duration_seconds / 3600
+            unit_key: str = "h" # This is the key in DURATION_UNITS
+            value: float = duration_seconds / 3600
         elif duration_seconds % 60 == 0:
             unit_key = "min" # This is the key in DURATION_UNITS
             value = duration_seconds / 60
@@ -348,7 +348,7 @@ class WorkoutStepEditor(QWidget):
     # -------------------------------------------------------------------------
     def get_duration_seconds(self) -> float:
 
-        value = self.duration_value.value()
+        value: float = self.duration_value.value()
 
         return value * DURATION_UNITS[self.unit_key]
 
@@ -372,7 +372,7 @@ class WorkoutStepEditor(QWidget):
 
         self.spm_box.setValue(spm)
 
-        index = self.intensity.findText(intensity)
+        index: int = self.intensity.findText(intensity)
         if index >= 0:
             self.intensity.setCurrentIndex(index)
 
@@ -397,6 +397,7 @@ class WorkoutStepEditor(QWidget):
 
     # -------------------------------------------------------------------------
     def get_values(self) -> dict[str, Any]:
+
         return {
             "duration_seconds": self.get_duration_seconds(),
             "spm": self.spm_box.value(),

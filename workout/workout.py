@@ -42,12 +42,12 @@ class Workout:
         if not self.steps:
             return None
 
-        remaining = utils.clamp_to_zero(float(elapsed_time))
-        last_index = len(self.steps) - 1
+        remaining: float = utils.clamp_to_zero(float(elapsed_time))
+        last_index: int = len(self.steps) - 1
 
         for index, step in enumerate(self.steps):
 
-            duration = utils.clamp_to_zero(
+            duration: float = utils.clamp_to_zero(
                 float(step.duration_seconds)
             )
 

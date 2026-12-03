@@ -353,7 +353,7 @@ class MerachRower(RowerClient):
     def feed_raw_data(self, data: dict) -> None:
         """Injecte une trame raw provenant du Bluetooth ou d'un Replay."""
 
-        new_rowerdata = self._to_rower_data(data)
+        new_rowerdata: RowerData = self._to_rower_data(data)
         self.state.update(new_rowerdata)
 
     # -------------------------------------------------------------------------
