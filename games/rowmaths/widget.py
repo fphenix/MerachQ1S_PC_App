@@ -18,10 +18,10 @@ class RowMathsWidget(GamePainter):
         min_radius= 3.0, max_radius= 25.0, pen_width= 2.0, outlined= True
     )
 
-    COLORS: tuple[QColor, ...] = (
+    COLORS: list[QColor] = [
         QColor("#39b9a5"), QColor("#e5b84b"),
         QColor("#5b9de5"), QColor("#d779a8"),
-    )
+    ]
 
     # -------------------------------------------------------------------------
     def paint(self, painter: QPainter, game: Game) -> None:
@@ -50,14 +50,14 @@ class RowMathsWidget(GamePainter):
             f"{get_text("GAME_ROWMATHS_QUESTION").upper()}  {game.question_number:02d}"
         )
 
-        mode = (
+        mode: str = (
             f"⚡ {get_text("GAME_ROWMATHS_QFLASH").upper()}  ⚡"
             if game.flash_round
             else ""
         )
         painter.drawText(730, 105, mode)
 
-        remaining = (
+        remaining: float = (
             (game.FLASH_SECONDS if game.flash_round else game.ROUND_SECONDS)
             - game.round_elapsed
         )
@@ -72,8 +72,8 @@ class RowMathsWidget(GamePainter):
         )
 
         # Barre de progression du compte à rebours.
-        duration = game.FLASH_SECONDS if game.flash_round else game.ROUND_SECONDS
-        progress = clamp_between(remaining / duration, 0.0, 1.0)
+        duration: float = game.FLASH_SECONDS if game.flash_round else game.ROUND_SECONDS
+        progress: float = clamp_between(remaining / duration, 0.0, 1.0)
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QBrush(QColor("#34465c")))
         painter.drawRoundedRect(QRectF(35, 120, 930, 8), 4, 4)
@@ -83,15 +83,15 @@ class RowMathsWidget(GamePainter):
     # -------------------------------------------------------------------------
     def _draw_question(self, painter: QPainter, game: Game) -> None:
 
-        panel = QRectF(65, 155, 870, 190)
+        panel_rect: QRectF = QRectF(65, 155, 870, 190)
         painter.setPen(QPen(QColor("#344b65"), 2))
         painter.setBrush(QBrush(QColor("#1a2d45")))
-        painter.drawRoundedRect(panel, 22, 22)
+        painter.drawRoundedRect(panel_rect, 22, 22)
 
         painter.setPen(QPen(QColor("#ffffff")))
         painter.setFont(QFont(GAME_FONT, 66, QFont.Weight.Bold))
         painter.drawText(
-            panel,
+            panel_rect,
             Qt.AlignmentFlag.AlignCenter,
             game.question
         )
@@ -114,7 +114,7 @@ class RowMathsWidget(GamePainter):
         for index, answer in enumerate(game.answers):
             x = left + index * (width + gap)
             rect = QRectF(x, top, width, height)
-            color = self.COLORS[index]
+            color: QColor = self.COLORS[index]
 
             painter.setPen(QPen(color, 2))
             painter.setBrush(QBrush(QColor("#1b2a3d")))
@@ -136,7 +136,7 @@ class RowMathsWidget(GamePainter):
                 str(answer)
             )
 
-            target = game.ANSWER_CADENCES[index]
+            target: int = game.ANSWER_CADENCES[index]
             self.PULSATOR.paint(
                 painter,
                 x + width / 2, top + 151,
@@ -152,8 +152,8 @@ class RowMathsWidget(GamePainter):
             )
 
         if game.showing_result:
-            overlay = QRectF(0, 145, game.WIDTH, 500)
-            painter.fillRect(overlay, QColor(8, 16, 28, 205))
+            overlay_rect: QRectF = QRectF(0, 145, game.WIDTH, 500)
+            painter.fillRect(overlay_rect, QColor(8, 16, 28, 205))
 
             painter.setPen(QPen(QColor("#73e0ad" if game.result_correct else "#f1b65b")))
             painter.setFont(QFont(GAME_FONT, 34, QFont.Weight.Bold))

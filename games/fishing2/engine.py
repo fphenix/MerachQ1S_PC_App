@@ -21,8 +21,8 @@ class Fishing2Game(FishingGame):
 
         super().__init__()
         
-        self.game_id = self.GAME_ID
-        self.title = get_text("MENU_GAMES_FISHING2")
+        self.game_id: str = self.GAME_ID
+        self.title: str = get_text("MENU_GAMES_FISHING2")
 
     # -------------------------------------------------------------------------
     def _update_lane_from_spm(self, spm: float) -> None:
@@ -50,7 +50,7 @@ class Fishing2Game(FishingGame):
         # niveau (20, puis 16 CPM), sans répéter le mouvement à chaque frame.
         if self.lane_index > 0:
         
-            down_threshold = self.CADENCE_LEVELS[self.lane_index] - self.CADENCE_ANTICIPATION_STEP
+            down_threshold: float = self.CADENCE_LEVELS[self.lane_index] - self.CADENCE_ANTICIPATION_STEP
         
             if spm < down_threshold:
                 self.lane_index -= 1

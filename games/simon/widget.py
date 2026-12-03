@@ -36,10 +36,10 @@ class SimonWidget(GamePainter):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
 
         # Le fond distingue clairement la démonstration de Simon du tour joueur.
-        background = QColor("#243557" if game.showing_sequence else "#204736")
+        background_color = QColor("#243557" if game.showing_sequence else "#204736")
         painter.fillRect(
             QRectF(0, game.HUD_HEIGHT, game.WIDTH, game.HEIGHT - game.HUD_HEIGHT),
-            background,
+            background_color,
         )
 
         # Bande de séquence. Elle affiche la séquence complète pendant
@@ -47,46 +47,49 @@ class SimonWidget(GamePainter):
         # pendant le tour du joueur.
         self._draw_sequence_strip(painter, game)
 
-        diameter = 350
-        disk = QRectF(
+        diameter: int = 350
+        radius: float = diameter / 2
+
+        disk_rect = QRectF(
             (game.WIDTH - diameter) / 2, 143,
             diameter, diameter,
         )
-        center_x = disk.center().x()
-        center_y = disk.center().y()
-        radius = diameter / 2
+        center_x = disk_rect.center().x()
+        center_y = disk_rect.center().y()
 
         # Fond et contour du disque.
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QBrush(QColor("#171717")))
-        painter.drawEllipse(disk.adjusted(-7, -7, 7, 7))
+        painter.drawEllipse(disk_rect.adjusted(-7, -7, 7, 7))
 
         # Sections de disque et pulsateur toujours visible pour chaque cadence.
         for lane, color in enumerate(self.SECTIONS_COLORS):
-            active = lane == game.active_lane
-            fill = color.lighter(118) if active else color.darker(165)
-            painter.setBrush(QBrush(fill))
+            active: bool = (lane == game.active_lane)
+            fill_color: QColor = color.lighter(118) if active else color.darker(165)
+            painter.setBrush(QBrush(fill_color))
             painter.setPen(QPen(QColor("#171717"), 5))
             painter.drawPie(
-                disk,
+                disk_rect,
                 self.SECTOR_START_ANGLES[lane] * 16,
                 120 * 16,
             )
 
             # Indication de cadence au milieu de chaque secteur.
-            angle = math.radians(self.SECTOR_CENTER_ANGLES[lane])
-            label_radius = radius * 0.80
+            angle: float = math.radians(self.SECTOR_CENTER_ANGLES[lane])
+            label_radius: float = radius * 0.80
             label_x = center_x + math.cos(angle) * label_radius
             label_y = center_y - math.sin(angle) * label_radius
             label_rect = QRectF(label_x - 48, label_y - 27, 96, 54)
 
-            text_color = (
+            text_color: QColor = (
                 QColor("#202020")
                 if lane == 1
                 else QColor("#ffffff")
             )
+
             if active:
                 text_color = QColor("#171717")
+
             painter.setPen(QPen(text_color))
             painter.setFont(QFont(GAME_FONT, 23, QFont.Weight.Bold))
             painter.drawText(
@@ -106,8 +109,8 @@ class SimonWidget(GamePainter):
             )
 
         # Petit moyeu central avec titre du jeu, comme sur le Simon classique.
-        hub_diameter = 150
-        hub = QRectF(
+        hub_diameter: int = 150
+        hub_rect: QRectF = QRectF(
             center_x - hub_diameter / 2,
             center_y - hub_diameter / 2,
             hub_diameter,
@@ -115,12 +118,12 @@ class SimonWidget(GamePainter):
         )
         painter.setPen(QPen(QColor("#080808"), 3))
         painter.setBrush(QBrush(QColor("#292929")))
-        painter.drawEllipse(hub)
+        painter.drawEllipse(hub_rect)
 
         painter.setPen(QPen(QColor("#eeeeee")))
         painter.setFont(QFont(GAME_FONT, 13, QFont.Weight.Bold))
         painter.drawText(
-            hub,
+            hub_rect,
             Qt.AlignmentFlag.AlignCenter,
             get_text("MENU_GAMES_SIMON").upper()
         )
@@ -138,7 +141,7 @@ class SimonWidget(GamePainter):
         painter.drawText(
             QRectF(40, 542, game.WIDTH - 80, 28),
             Qt.AlignmentFlag.AlignCenter,
-            get_text("GAME_SIMON_ROUND").format(round=game.round_number),
+            get_text("GAME_SIMON_ROUND").format(round= game.round_number),
         )
 
         # Rappel de cadences par bouton
@@ -168,15 +171,16 @@ class SimonWidget(GamePainter):
         if not sequence:
             return
 
+        top = 78.0
         margin = 24.0
         gap = 4.0
         max_columns = 34
         columns = min(len(sequence), max_columns)
         _rows = (len(sequence) + columns - 1) // columns
+
         available_width = game.WIDTH - 2 * margin
         tile = clamp_to_max((available_width - (columns - 1) * gap) / columns, 25.0)
         tile = clamp_to_min(tile, 10.0)
-        top = 78.0
         left = (game.WIDTH - (columns * tile + (columns - 1) * gap)) / 2
 
         painter.save()
@@ -190,10 +194,12 @@ class SimonWidget(GamePainter):
                 top + row * (tile + gap),
                 tile, tile,
             )
-            playback_revealed = (
+
+            playback_revealed: bool = (
                 game.showing_sequence
                 and index < getattr(game, "playback_revealed_count", 0)
             )
+
             if playback_revealed:
                 color = self.SECTIONS_COLORS[lane]
                 painter.setBrush(QBrush(color))
@@ -205,10 +211,15 @@ class SimonWidget(GamePainter):
             else:
                 painter.setBrush(QBrush(QColor("#394653")))
                 painter.setPen(QPen(QColor("#778391"), 1.0))
+
             painter.drawRoundedRect(rect, 3, 3)
 
             # Numéros discrets : ils indiquent la position, pas la réponse.
-            visible = playback_revealed or (not game.showing_sequence and index < game.input_index)
+            visible: bool = (
+                playback_revealed
+                or (not game.showing_sequence and index < game.input_index)
+            )
+
             painter.setPen(QPen(QColor("#f0f2f5") if visible else QColor("#9ba7b3")))
             painter.setFont(QFont(GAME_FONT, clamp_to_min(int(tile * 0.42), 7), QFont.Weight.Bold))
             painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, str(index + 1))

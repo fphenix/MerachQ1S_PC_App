@@ -1,5 +1,3 @@
-"""Rendu rétro en perspective d'un couloir de donjon."""
-
 import math
 import time
 
@@ -23,6 +21,8 @@ from games.game import Game
 from games.game_painter import GamePainter
 from games.pulsator import Pulsator
 
+from games.doom.engine import Monster
+
 # =============================================================================
 class DoomWidget(GamePainter):
 
@@ -34,6 +34,8 @@ class DoomWidget(GamePainter):
     WALL_TOP_HALF: int = 78
     WALL_BOTTOM_HALF: int = 465
     WALL_COURSES: int = 4
+
+    STAINS_FREQ: float = 0.36
 
     # -------------------------------------------------------------------------
     def paint(self, painter: QPainter, game: Game) -> None:
@@ -47,6 +49,7 @@ class DoomWidget(GamePainter):
 
         # Doom a son propre HUD, mais en bas (un Heads-Down Display, donc :-) )
         self._draw_bottom_hud(painter, game)
+
         if game.hit_flash > 0:
             painter.fillRect(
                 QRectF(0, 0, game.WIDTH, self.HUD_TOP),
@@ -58,43 +61,52 @@ class DoomWidget(GamePainter):
     # -------------------------------------------------------------------------
     def _draw_world(self, painter: QPainter, game: Game) -> None:
 
-        width = float(game.WIDTH)
-        bottom = float(self.HUD_TOP)
-        horizon = float(self.HORIZON_Y)
-        center = float(self.CENTER_X)
-        room_open = game.room_open and game.phase_name == game.GamePhase.EXPLORE
-        room_progress = game.room_progress
-        room_fade = min(room_progress / 0.22, (1.0 - room_progress) / 0.22, 1.0)
-        room_fade = clamp_to_zero(room_fade)
+        width: float = float(game.WIDTH)
+        bottom: float = float(self.HUD_TOP)
+        horizon: float = float(self.HORIZON_Y)
+        center: float = float(self.CENTER_X)
+
+        room_open: bool = (
+            game.room_open
+            and game.phase_name == game.GamePhase.EXPLORE
+        )
+        room_progress: float = game.room_progress
+
+        room_fade: float = min(room_progress / 0.22, (1.0 - room_progress) / 0.22, 1.0)
         room_fade = room_fade * room_fade * (3.0 - 2.0 * room_fade)
-        room = room_open and room_fade > 0.0
-        turn = (
+
+        room: bool = (room_open and room_fade > 0.0)
+
+        turn: float = (
             game.turn_progress
             if game.phase_name == game.GamePhase.EXPLORE
             else 0.0
         )
-        turn_direction = game.turn_direction
-        world_distance = game.world_distance
-        floor_scroll = world_distance * 0.32
-        ceiling_scroll = -world_distance * 0.32
-        floor_scroll_index = math.floor(floor_scroll)
-        ceiling_scroll_index = math.floor(ceiling_scroll)
-        floor_scroll_phase = floor_scroll % 1.0
-        ceiling_scroll_phase = ceiling_scroll % 1.0
-        raw_turn = clamp_between(turn, 0.0, 1.0)
-        turn = raw_turn * raw_turn * (3.0 - 2.0 * raw_turn)
+
+        turn_direction: int = game.turn_direction
+        world_distance: float = game.world_distance
+        floor_scroll: float = world_distance * 0.32
+        ceiling_scroll: float = -world_distance * 0.32
+        floor_scroll_index: int = math.floor(floor_scroll)
+        ceiling_scroll_index: int = math.floor(ceiling_scroll)
+        floor_scroll_phase: float = floor_scroll % 1.0
+        ceiling_scroll_phase: float = ceiling_scroll % 1.0
+        raw_turn: float = clamp_between(turn, 0.0, 1.0)
+        turn: float = raw_turn * raw_turn * (3.0 - 2.0 * raw_turn)
 
         # Grande ouverture rectangulaire au fond du couloir.
-        opening_half = 112.0 + (33.0 * room_fade if room else 0.0)
-        opening_shift = turn_direction * 125.0 * turn
-        opening_left = center - opening_half + opening_shift
-        opening_right = center + opening_half + opening_shift
-        opening_top = 105.0 + 18.0 * turn
-        opening_bottom = horizon + 35.0
+        opening_half: float = 112.0 + (33.0 * room_fade if room else 0.0)
+        opening_shift: float = turn_direction * 125.0 * turn
+        opening_left: float = center - opening_half + opening_shift
+        opening_right: float = center + opening_half + opening_shift
+        opening_top: float = 105.0 + 18.0 * turn
+        opening_bottom: float = horizon + 35.0
+
         if turn > 0.55:
             opening_left -= 35.0 * (turn - 0.55) / 0.45 * turn_direction
             opening_right -= 35.0 * (turn - 0.55) / 0.45 * turn_direction
-        floor_opening_shift = (opening_left + opening_right) * 0.5 - center
+
+        floor_opening_shift: float = (opening_left + opening_right) * 0.5 - center
         painter.fillRect(QRectF(0, 0, width, game.HEIGHT), QColor("#111319"))
 
         # Plafond
@@ -136,18 +148,18 @@ class DoomWidget(GamePainter):
         ))
 
         # Murs de pierre
-        wall_scroll = world_distance * 0.075
+        wall_scroll: float = world_distance * 0.075
         self._draw_stone_wall(
-            painter, side=-1, width=width, bottom=bottom,
-            opening_left=opening_left, opening_right=opening_right,
-            opening_top=opening_top, opening_bottom=opening_bottom,
-            wall_scroll=wall_scroll,
+            painter, side= -1, width= width, bottom= bottom,
+            opening_left= opening_left, opening_right= opening_right,
+            opening_top= opening_top, opening_bottom= opening_bottom,
+            wall_scroll= wall_scroll,
         )
         self._draw_stone_wall(
-            painter, side=1, width=width, bottom=bottom,
-            opening_left=opening_left, opening_right=opening_right,
-            opening_top=opening_top, opening_bottom=opening_bottom,
-            wall_scroll=wall_scroll,
+            painter, side= 1, width= width, bottom= bottom,
+            opening_left= opening_left, opening_right= opening_right,
+            opening_top= opening_top, opening_bottom= opening_bottom,
+            wall_scroll= wall_scroll,
         )
 
         # Texture perspective du plafond
@@ -160,39 +172,47 @@ class DoomWidget(GamePainter):
             QPointF(opening_left, opening_top),
         ]))
         painter.setClipPath(ceiling_path)
-        ceiling_stones = (QColor("#39352f"), QColor("#302d29"), QColor("#403a32"))
-        ceiling_mortar = QColor("#121419")
-        painter.setPen(QPen(ceiling_mortar, 1.5))
-        rows = 8
-        columns = 8
+        ceiling_stones_colors: list[QColor] = [QColor("#39352f"), QColor("#302d29"), QColor("#403a32")]
+        ceiling_mortar_color: QColor = QColor("#121419")
+        painter.setPen(QPen(ceiling_mortar_color, 1.5))
+
+        rows: int = 8
+        columns: int = 8
         # Même phase de défilement que les rangées du sol
         for row in range(-1, rows):
-            t0_linear = (row + ceiling_scroll_phase) / rows
-            t1_linear = (row + 1 + ceiling_scroll_phase) / rows
+            t0_linear: float = (row + ceiling_scroll_phase) / rows
+            t1_linear: float = (row + 1 + ceiling_scroll_phase) / rows
+
             if t1_linear <= 0.0 or t0_linear >= 1.0:
                 continue
-            t0 = clamp_to_min(t0_linear, 0.0) ** 2.0
-            t1 = clamp_to_max(t1_linear, 1.0) ** 2.0
-            y0 = opening_top * t0
-            y1 = opening_top * t1
-            half0 = width / 2.0 + (opening_half - width / 2.0) * t0
-            half1 = width / 2.0 + (opening_half - width / 2.0) * t1
-            shift0 = opening_shift * t0
-            shift1 = opening_shift * t1
+
+            t0: float = clamp_to_min(t0_linear, 0.0) ** 2.0
+            t1: float = clamp_to_max(t1_linear, 1.0) ** 2.0
+            y0: float = opening_top * t0
+            y1: float = opening_top * t1
+
+            half0: float = width / 2.0 + (opening_half - width / 2.0) * t0
+            half1: float = width / 2.0 + (opening_half - width / 2.0) * t1
+            shift0: float = opening_shift * t0
+            shift1: float = opening_shift * t1
+
             for col in range(columns):
-                a = col / columns
-                b = (col + 1) / columns
+                a: float = col / columns
+                b: float = (col + 1) / columns
+
                 if (row - ceiling_scroll_index) % 2:
                     a = clamp_to_min(a - 0.5 / columns, 0.0)
                     b = clamp_to_max(b - 0.5 / columns, 1.0)
+
                 poly = QPolygonF([
                     QPointF(center - half0 + 2 * half0 * a + shift0, y0),
                     QPointF(center - half0 + 2 * half0 * b + shift0, y0),
                     QPointF(center - half1 + 2 * half1 * b + shift1, y1),
                     QPointF(center - half1 + 2 * half1 * a + shift1, y1),
                 ])
-                stone_row = row - ceiling_scroll_index
-                painter.setBrush(QBrush(ceiling_stones[(stone_row + col) % len(ceiling_stones)]))
+
+                stone_row: int = row - ceiling_scroll_index
+                painter.setBrush(QBrush(ceiling_stones_colors[(stone_row + col) % len(ceiling_stones_colors)]))
                 painter.drawPolygon(poly)
  
         painter.restore()
@@ -209,47 +229,59 @@ class DoomWidget(GamePainter):
         painter.setClipPath(floor_path)
 
         # Dallage en pierres
-        floor_stones = (QColor("#41434a"), QColor("#4a4b50"), QColor("#383a40"))
-        floor_rows = 8
-        floor_columns = 8
+        floor_stones_colors: list[QColor] = [QColor("#41434a"), QColor("#4a4b50"), QColor("#383a40")]
+        floor_rows: int = 8
+        floor_columns: int = 8
+
         for row in range(-1, floor_rows):
-            t0_linear = (row + floor_scroll_phase) / floor_rows
-            t1_linear = (row + 1 + floor_scroll_phase) / floor_rows
+            t0_linear: float = (row + floor_scroll_phase) / floor_rows
+            t1_linear: float = (row + 1 + floor_scroll_phase) / floor_rows
+
             if t1_linear <= 0.0 or t0_linear >= 1.0:
                 continue
-            t0 = clamp_to_min(t0_linear, 0.0) ** 2
-            t1 = clamp_to_max(t1_linear, 1.0) ** 2
-            y0 = opening_bottom + (bottom - opening_bottom) * t0
-            y1 = opening_bottom + (bottom - opening_bottom) * t1
-            half0 = (width / 2.0) * t0 + opening_half * (1.0 - t0)
-            half1 = (width / 2.0) * t1 + opening_half * (1.0 - t1)
-            shift0 = floor_opening_shift * (1.0 - t0)
-            shift1 = floor_opening_shift * (1.0 - t1)
+
+            t0: float = clamp_to_min(t0_linear, 0.0) ** 2
+            t1: float = clamp_to_max(t1_linear, 1.0) ** 2
+            y0: float = opening_bottom + (bottom - opening_bottom) * t0
+            y1: float = opening_bottom + (bottom - opening_bottom) * t1
+
+            half0: float = (width / 2.0) * t0 + opening_half * (1.0 - t0)
+            half1: float = (width / 2.0) * t1 + opening_half * (1.0 - t1)
+            shift0: float = floor_opening_shift * (1.0 - t0)
+            shift1: float = floor_opening_shift * (1.0 - t1)
+
             for col in range(floor_columns):
-                a = col / floor_columns
-                b = (col + 1) / floor_columns
+                a: float = col / floor_columns
+                b: float = (col + 1) / floor_columns
+
                 if (row - floor_scroll_index) % 2:
                     a = clamp_to_min(a - 0.5 / floor_columns, 0.0)
                     b = clamp_to_min(b - 0.5 / floor_columns, a + 0.001)
+
                 poly = QPolygonF([
                     QPointF(center - half0 + 2 * half0 * a + shift0, y0),
                     QPointF(center - half0 + 2 * half0 * b + shift0, y0),
                     QPointF(center - half1 + 2 * half1 * b + shift1, y1),
                     QPointF(center - half1 + 2 * half1 * a + shift1, y1),
                 ])
+
                 painter.setPen(QPen(QColor("#24211e"), 1.2))
-                stone_row = row - floor_scroll_index
-                painter.setBrush(QBrush(floor_stones[(stone_row + col) % len(floor_stones)]))
+                stone_row: int = row - floor_scroll_index
+                painter.setBrush(QBrush(floor_stones_colors[(stone_row + col) % len(floor_stones_colors)]))
                 painter.drawPolygon(poly)
 
         painter.setPen(QPen(QColor("#51483d"), 2))
+
         for row in range(1, 9):
-            t = ((row + floor_scroll_phase) / 8.0) ** 2
+            t: float = ((row + floor_scroll_phase) / 8.0) ** 2
+
             if t >= 1.0:
                 continue
-            y = opening_bottom + (bottom - opening_bottom) * t
-            half = (width / 2.0) * t + opening_half * (1.0 - t)
-            shift = floor_opening_shift * (1.0 - t)
+
+            y: float = opening_bottom + (bottom - opening_bottom) * t
+            half: float = (width / 2.0) * t + opening_half * (1.0 - t)
+            shift: float = floor_opening_shift * (1.0 - t)
+
             painter.drawLine(
                 round(center - half + shift), round(y),
                 round(center + half + shift), round(y),
@@ -263,50 +295,54 @@ class DoomWidget(GamePainter):
         painter.setClipPath(floor_path)
         painter.setPen(Qt.PenStyle.NoPen)
 
-        stain_palette = (
+        stain_palette: list[tuple[QColor, QColor]] = [
             (QColor(91, 25, 27, 125), QColor(66, 17, 21, 105)),   # sang séché
             (QColor(57, 82, 45, 118), QColor(40, 61, 35, 100)),   # lichen
             (QColor(91, 72, 49, 115), QColor(62, 49, 37, 100)),   # terre
             (QColor(61, 65, 69, 125), QColor(39, 42, 56, 105)),   # humidité
             (QColor(104, 91, 61, 105), QColor(75, 64, 45, 90)),   # usure
-        )
+        ]
 
         def stain_noise(seed: int) -> float:
             # Bruit déterministe : pas de scintillement d'une frame à l'autre.
-            value = math.sin(seed * 127.1 + 311.7) * 43758.5453
+            value: float = math.sin(seed * 127.1 + 311.7) * 43758.5453
             return value - math.floor(value)
 
         for row in range(-1, floor_rows):
-            t0 = (row + floor_scroll_phase) / floor_rows
-            t1 = (row + 1 + floor_scroll_phase) / floor_rows
+            t0: float = (row + floor_scroll_phase) / floor_rows
+            t1: float = (row + 1 + floor_scroll_phase) / floor_rows
+
             if t1 <= 0.0 or t0 >= 1.0:
                 continue
-            t = clamp_between((t0 + t1) * 0.5, 0.0, 1.0)
+
+            t: float = clamp_between((t0 + t1) * 0.5, 0.0, 1.0)
             if t < 0.015:
                 continue
 
-            half = (width / 2.0) * t + opening_half * (1.0 - t)
-            shift = floor_opening_shift * (1.0 - t)
-            world_row = row - floor_scroll_index
+            half: float = (width / 2.0) * t + opening_half * (1.0 - t)
+            shift: float = floor_opening_shift * (1.0 - t)
+            world_row: int = row - floor_scroll_index
 
             for col in range(floor_columns):
-                seed = world_row * 97 + col * 31 + 17
-                # Environ une dalle sur trois porte une tache; la distribution
-                # est stable mais évite un motif régulier ou uniquement rouge.
-                if stain_noise(seed) > 0.36:
+                seed: int = world_row * 97 + col * 31 + 17
+
+                # Environ une dalle sur trois porte une tache
+                if stain_noise(seed) > self.STAINS_FREQ:
                     continue
 
-                jitter = (stain_noise(seed + 5) - 0.5) * 0.36
-                fraction = (col + 0.5 - (0.5 if world_row % 2 else 0.0)) / floor_columns
+                jitter: float = (stain_noise(seed + 5) - 0.5) * 0.36
+                fraction: float = (col + 0.5 - (0.5 if world_row % 2 else 0.0)) / floor_columns
                 fraction = clamp_between(fraction + jitter / floor_columns, 0.035, 0.965)
-                x = center + shift + (2.0 * fraction - 1.0) * half
-                y = opening_bottom + (bottom - opening_bottom) * t
+                x: float = center + shift + (2.0 * fraction - 1.0) * half
+                y: float = opening_bottom + (bottom - opening_bottom) * t
 
-                tile_width = (2.0 * half) / floor_columns
-                stain_w = clamp_to_min(tile_width * (0.34 + stain_noise(seed + 9) * 0.42), 10.0)
-                stain_h = clamp_to_min(stain_w * (0.44 + stain_noise(seed + 13) * 0.40), 8.0)
-                palette = stain_palette[min(len(stain_palette) - 1, int(stain_noise(seed + 21) * len(stain_palette)))]
-                angle = (stain_noise(seed + 29) - 0.5) * stain_w * 0.5
+                tile_width: float = (2.0 * half) / floor_columns
+                stain_w: float = clamp_to_min(tile_width * (0.34 + stain_noise(seed + 9) * 0.42), 10.0)
+                stain_h: float = clamp_to_min(stain_w * (0.44 + stain_noise(seed + 13) * 0.40), 8.0)
+      
+                palette_idx: int = min(len(stain_palette) - 1, int(stain_noise(seed + 21) * len(stain_palette)))
+                palette: tuple[QColor, QColor] = stain_palette[palette_idx]
+                angle: float = (stain_noise(seed + 29) - 0.5) * stain_w * 0.5
 
                 painter.setBrush(QBrush(palette[0]))
                 painter.drawEllipse(QRectF(
@@ -344,9 +380,10 @@ class DoomWidget(GamePainter):
 
         # Assombrissement radial : le fond du couloir est plus sombre au centre,
         # tandis que les bords de l'écran restent plus lisibles.
-        radial_center_x = center + opening_shift
-        radial_center_y = opening_top + 12.0
-        radial_radius = math.hypot(width * 0.54, bottom * 0.62)
+        radial_center_x: float = center + opening_shift
+        radial_center_y: float = opening_top + 12.0
+        radial_radius: float = math.hypot(width * 0.54, bottom * 0.62)
+
         radial_fog = QRadialGradient(radial_center_x, radial_center_y, radial_radius)
         radial_fog.setColorAt(0.0, QColor(0, 0, 0, 165))
         radial_fog.setColorAt(0.16, QColor(0, 0, 0, 125))
@@ -358,20 +395,22 @@ class DoomWidget(GamePainter):
         # Torches
         painter.setPen(Qt.PenStyle.NoPen)
         for side in (-1, 1):
+            is_left: bool = side < 0
             for torch_index in range(3):
-                travel = (world_distance * 0.055 + torch_index / 3.0) % 1.0
+                travel: float = (world_distance * 0.055 + torch_index / 3.0) % 1.0
                 # Le retour modulo 1.0 téléportait une torche du premier plan
                 # vers le fond. La masquer près des deux extrémités rend la
                 # boucle invisible sans modifier la vitesse de déplacement.
                 if travel < 0.055 or travel > 0.945:
                     continue
 
-                t = 0.08 + travel * travel * 0.84
-                x = opening_left * (1.0 - t) if side < 0 else width - (width - opening_right) * (1.0 - t)
-                x += 18 if side < 0 else -18
-                y = 125.0 + 12.0 * (1.0 - t) + 8.0 * turn
-                scale = (0.55 + t * 0.85) * 1.28
-                glow = 17.0 * scale
+                t: float = 0.08 + travel * travel * 0.84
+                x: float = opening_left * (1.0 - t) if is_left else width - (width - opening_right) * (1.0 - t)
+                x += 18 if is_left else -18
+                y: float = 125.0 + 12.0 * (1.0 - t) + 8.0 * turn
+                scale: float = (0.55 + t * 0.85) * 1.28
+                glow: float = 17.0 * scale
+
                 painter.setBrush(QBrush(QColor(190, 70, 24, 55)))
                 painter.drawEllipse(QRectF(x - glow, y - glow, glow * 2, glow * 2.3))
                 painter.setBrush(QBrush(QColor("#8f351c")))
@@ -380,17 +419,17 @@ class DoomWidget(GamePainter):
                 painter.drawEllipse(QRectF(x - 2 * scale, y - 8 * scale, 4 * scale, 11 * scale))
 
         # Chandelier
-        chandelier_cycle = int(world_distance // 55.0)
+        chandelier_cycle: int = int(world_distance // 55.0)
         if chandelier_cycle % 3 == 1:
-            chandelier_phase = (world_distance % 55.0) / 55.0
+            chandelier_phase: float = (world_distance % 55.0) / 55.0
             if chandelier_phase < 0.94:
-                approach = chandelier_phase / 0.94
-                depth = approach * approach
+                approach: float = chandelier_phase / 0.94
+                depth: float = approach * approach
                 # Sur le plafond, un objet qui approche remonte vers le bord
                 # supérieur de l'image tout en grossissant.
-                chandelier_y = opening_top * (1.0 - depth) - 28.0 * depth
-                chandelier_x = center + opening_shift * (1.0 - depth)
-                chandelier_scale = (0.38 + 1.65 * depth) * 1.22
+                chandelier_y: float = opening_top * (1.0 - depth) - 28.0 * depth
+                chandelier_x: float = center + opening_shift * (1.0 - depth)
+                chandelier_scale: float = (0.38 + 1.65 * depth) * 1.22
                 painter.setPen(QPen(QColor("#302b27"), clamp_to_min(round(3 * chandelier_scale), 1)))
                 painter.drawLine(round(chandelier_x), 0, round(chandelier_x), round(chandelier_y))
                 painter.setBrush(QBrush(QColor("#8b714b")))
@@ -400,8 +439,9 @@ class DoomWidget(GamePainter):
                     48 * chandelier_scale, 9 * chandelier_scale,
                 ))
                 painter.setBrush(QBrush(QColor("#ffc75b")))
+
                 for candle_side in (-1, 0, 1):
-                    candle_x = chandelier_x + candle_side * 13 * chandelier_scale
+                    candle_x: float = chandelier_x + candle_side * 13 * chandelier_scale
                     painter.drawEllipse(QRectF(
                         candle_x - 3 * chandelier_scale,
                         chandelier_y - 13 * chandelier_scale,
@@ -416,12 +456,13 @@ class DoomWidget(GamePainter):
     ) -> QPointF:
         """Projette un point (profondeur u, hauteur v) sur un mur latéral."""
 
-        outer_x = 0.0 if side < 0 else width
-        inner_x = opening_left if side < 0 else opening_right
-        x = outer_x + (inner_x - outer_x) * u
-        top_y = opening_top * u
-        bottom_y = bottom + (opening_bottom - bottom) * u
-        y = top_y + (bottom_y - top_y) * v
+        is_left: bool = side < 0
+        outer_x: float = 0.0 if is_left else width
+        inner_x: float = opening_left if is_left else opening_right
+        top_y: float = opening_top * u
+        bottom_y: float = bottom + (opening_bottom - bottom) * u
+        x: float = outer_x + (inner_x - outer_x) * u
+        y: float = top_y + (bottom_y - top_y) * v
 
         return QPointF(x, y)
 
@@ -432,11 +473,11 @@ class DoomWidget(GamePainter):
         opening_top: float, opening_bottom: float, wall_scroll: float,
     ) -> None:
 
-        courses = clamp_to_min(self.WALL_COURSES, 2)
-        rows = [index / courses for index in range(courses + 1)]
-        brick_step = 0.235
-        mortar = QColor("#493a2e")
-        stones = (QColor("#78624d"), QColor("#705a46"), QColor("#806a53"))
+        courses: int = clamp_to_min(self.WALL_COURSES, 2)
+        rows: float = [index / courses for index in range(courses + 1)]
+        brick_step: float = 0.235
+        mortar_color: QColor = QColor("#493a2e")
+        stones_colors: list[QColor] = [QColor("#78624d"), QColor("#705a46"), QColor("#806a53")]
 
         painter.save()
 
@@ -452,20 +493,25 @@ class DoomWidget(GamePainter):
                 QPointF(opening_right, opening_bottom), QPointF(width, bottom),
             ]))
         painter.setClipPath(wall_clip)
-        painter.setPen(QPen(mortar, 1.4))
+
+        painter.setPen(QPen(mortar_color, 1.4))
         for row in range(courses):
-            v0, v1 = rows[row], rows[row + 1]
-            stagger = 0.5 if row % 2 else 0.0
-            phase = (wall_scroll + stagger * brick_step) % brick_step
-            joints = [0.0]
-            joint = brick_step - phase
+            v0: float = rows[row]
+            v1: float = rows[row + 1]
+            stagger: float = 0.5 if row % 2 else 0.0
+            phase: float = (wall_scroll + stagger * brick_step) % brick_step
+
+            joints: list[float] = [0.0]
+            joint: float = brick_step - phase
             while joint < 1.0:
                 if joint > 0.015:
                     joints.append(joint)
                 joint += brick_step
             joints.append(1.0)
+
             for column in range(len(joints) - 1):
-                u0, u1 = joints[column], joints[column + 1]
+                u0: float = joints[column]
+                u1: float = joints[column + 1]
                 polygon = QPolygonF([
                     self._wall_point(side, u0, v0, width, bottom, opening_left, opening_right, opening_top, opening_bottom),
                     self._wall_point(side, u1, v0, width, bottom, opening_left, opening_right, opening_top, opening_bottom),
@@ -473,41 +519,46 @@ class DoomWidget(GamePainter):
                     self._wall_point(side, u0, v1, width, bottom, opening_left, opening_right, opening_top, opening_bottom),
                 ])
 
-                u_mid = (u0 + u1) * 0.5
-                texture_position = u_mid + wall_scroll + stagger * brick_step
-                stone_index = math.floor(texture_position / brick_step) + row
-                painter.setBrush(QBrush(stones[stone_index % len(stones)]))
+                u_mid: float = (u0 + u1) * 0.5
+                texture_position: float = u_mid + wall_scroll + stagger * brick_step
+                stone_index: int = math.floor(texture_position / brick_step) + row
+
+                painter.setBrush(QBrush(stones_colors[stone_index % len(stones_colors)]))
                 painter.drawPolygon(polygon)
 
                 # Décor attaché aux pierres : il défile avec la texture du mur.
-                stain_seed = (stone_index * 13 + row * 7 + (0 if side < 0 else 5)) % 23
+                stain_seed: int = (stone_index * 13 + row * 7 + (0 if side < 0 else 5)) % 23
                 if stain_seed in (2, 7, 13):
-                    world_cell = stone_index - row
-                    stain_u = (world_cell + 0.5) * brick_step - wall_scroll - stagger * brick_step
-                    if 0.08 <= stain_u <= 0.92:
-                        stain_v = v0 + (v1 - v0) * (0.34 + (stain_seed % 3) * 0.08)
-                        stain_pt = self._wall_point(
+                    world_cell: int = stone_index - row
+                    stain_u: float = (world_cell + 0.5) * brick_step - wall_scroll - stagger * brick_step
+                    if is_between(stain_u, 0.08, 0.92):
+                        stain_v: float = v0 + (v1 - v0) * (0.34 + (stain_seed % 3) * 0.08)
+                        stain_pt: QPointF = self._wall_point(
                             side, stain_u, stain_v, width, bottom,
                             opening_left, opening_right, opening_top, opening_bottom,
                         )
-                        left_pt = self._wall_point(
+                        left_pt: QPointF = self._wall_point(
                             side, clamp_to_min(stain_u - brick_step * 0.19, 0.0), stain_v,
                             width, bottom, opening_left, opening_right, opening_top, opening_bottom,
                         )
-                        right_pt = self._wall_point(
+                        right_pt: QPointF = self._wall_point(
                             side, clamp_to_max(stain_u + brick_step * 0.19, 1.0), stain_v,
                             width, bottom, opening_left, opening_right, opening_top, opening_bottom,
                         )
-                        stain_w = clamp_to_min(abs(right_pt.x() - left_pt.x()) * 0.5, 4.0)
-                        row_height = abs(self._wall_point(
+                        stain_w: float = clamp_to_min(abs(right_pt.x() - left_pt.x()) * 0.5, 4.0)
+                        row_height: float = abs(self._wall_point(
                             side, stain_u, v1, width, bottom, opening_left,
                             opening_right, opening_top, opening_bottom,
-                        ).y() - self._wall_point(
+                        ).y() 
+                        - self._wall_point(
                             side, stain_u, v0, width, bottom, opening_left,
                             opening_right, opening_top, opening_bottom,
                         ).y())
-                        stain_h = clamp_to_min(row_height * 0.78, 8.0)
+
+                        stain_h: float = clamp_to_min(row_height * 0.78, 8.0)
+
                         painter.save()
+
                         painter.setPen(Qt.PenStyle.NoPen)
                         if stain_seed == 7:
                             # Lichen : plaque irrégulière plus large que haute.
@@ -555,6 +606,7 @@ class DoomWidget(GamePainter):
                                 stain_pt.y() + stain_h * 0.08,
                                 stain_w * 0.36, stain_h * 0.46,
                             ), stain_w * 0.16, stain_w * 0.16)
+
                         painter.restore()
 
         painter.restore()
@@ -566,54 +618,56 @@ class DoomWidget(GamePainter):
         # Le moteur retire immédiatement un monstre mort de game.enemies.
         # On conserve sa dernière position dessinée pour afficher l'explosion.
         if not hasattr(self, "_doom_last_kills"):
-            self._doom_last_kills = game.kills
-            self._doom_last_enemy = None
-            self._doom_explosion = None
-            self._doom_blood_decals = []
+            self._doom_last_kills: int = game.kills
+            self._doom_last_enemy: tuple | None = None
+            self._doom_explosion: tuple | None = None
+            self._doom_blood_decals: list[tuple] = []
 
         if game.kills > self._doom_last_kills:
             if self._doom_last_enemy is not None:
                 ex, ey, escale, side, approach = self._doom_last_enemy
-                now = time.monotonic()
+                now: float = time.monotonic()
                 self._doom_explosion = (ex, ey, escale, now)
                 # Ancrer les restes au sol à la profondeur correspondant aux
                 # pieds du monstre, pas à son centre ni à une profondeur arbitraire.
                 # La perspective du sol va de l'ouverture au bas de la scène.
-                floor_opening = float(self.HORIZON_Y + 35)
-                floor_bottom = float(self.HUD_TOP)
-                feet_y = ey + 59.0 * escale
-                floor_t = clamp_between(
+                floor_opening: float = float(self.HORIZON_Y + 35)
+                floor_bottom: float = float(self.HUD_TOP)
+                feet_y: float = ey + 59.0 * escale
+                floor_t: float = clamp_between(
                     (feet_y - floor_opening) / clamp_to_min(floor_bottom - floor_opening, 1.0),
                     0.025, 0.88,
                 )
                 # La trace reste à cette position du monde, défile vers le joueur
                 # avec l'avancée du couloir et disparaît une fois dépassée.
-                span = clamp_to_min((1.0 - floor_t) * 9.0, 2.5)
+                span: float = clamp_to_min((1.0 - floor_t) * 9.0, 2.5)
                 self._doom_blood_decals.append((
                     float(game.world_distance), span,
                     floor_t, side, escale, game.kills * 37 + 11,
                 ))
                 self._doom_blood_decals = self._doom_blood_decals[-24:]
             self._doom_last_enemy = None
+
         self._doom_last_kills = game.kills
         self._draw_death_explosion(painter)
 
         if game.phase_name == game.GamePhase.BOSSFIGHT:
             self._draw_boss(painter, game)
 
-        enemies = game.enemies
-        if not enemies:
+        if not game.enemies:
             return
 
-        enemy = enemies[0]
+        enemy: Monster = game.enemies[0]
+
         approach: float = clamp_between(enemy.approach_progress, 0.0, 1.0)
-        breathing = math.sin(game.elapsed * 3.2) * (1.0 + 1.5 * approach)
+        breathing: float = math.sin(game.elapsed * 3.2) * (1.0 + 1.5 * approach)
         is_cyber: bool = (enemy.kind == game.MonsterType.CYBER)
-        armored = enemy.armored
-        use_old_skin = enemy.old_skin
-        x = self.CENTER_X + enemy.side * (18 + 54 * approach)
-        y = self.HORIZON_Y + 30 + 107 * approach + breathing
-        scale = (0.24 + 0.94 * approach) * (1.34 if is_cyber else 1.12)
+        is_armored: bool = enemy.armored
+        use_old_skin: bool = enemy.old_skin
+
+        x: float = self.CENTER_X + enemy.side * (18 + 54 * approach)
+        y: float = self.HORIZON_Y + 30 + 107 * approach + breathing
+        scale: float = (0.24 + 0.94 * approach) * (1.34 if is_cyber else 1.12)
 
         # Mémorise la position du monstre afin de connaitre sa dernière
         # position quand il meurt (pour y générer l'explosion)
@@ -622,16 +676,16 @@ class DoomWidget(GamePainter):
         painter.save()
 
         if is_cyber:
-            self._draw_enemy_cyber(painter, game, x, y, scale, armored)
+            self._draw_enemy_cyber(painter, game, x, y, scale, is_armored)
         else:
             if use_old_skin:
-                self._draw_enemy_demon(painter, game, x, y, scale, armored)
+                self._draw_enemy_demon(painter, game, x, y, scale, is_armored)
             else:
                 self._draw_enemy_bull(painter, game, x, y, scale)
 
         # Les impacts restent sur le haut du corps, jamais sur les yeux.
         painter.setPen(Qt.PenStyle.NoPen)
-        blood_spots = clamp_to_max(enemy.blood * 2, 7)
+        blood_spots: int = clamp_to_max(enemy.blood * 2, 7)
         for i in range(blood_spots):
             painter.setBrush(QBrush(QColor(150, 15, 22, 220)))
             if is_cyber or use_old_skin:
@@ -656,42 +710,42 @@ class DoomWidget(GamePainter):
     ) -> None:
 
         # Pinky, Bulldemon
-        hide = QColor("#9d514f")
-        muscle = QColor("#ad564f")
-        shadow = QColor("#713a3c")
-        outline = QColor("#211a1c")
+        hide_color = QColor("#9d514f")
+        muscle_color = QColor("#ad564f")
+        shadow_color = QColor("#713a3c")
+        outline_color = QColor("#211a1c")
 
-        painter.setPen(QPen(outline, clamp_to_min(3.0 * scale, 1.0)))
+        painter.setPen(QPen(outline_color, clamp_to_min(3.0 * scale, 1.0)))
         # Corps
-        painter.setBrush(QBrush(hide))
+        painter.setBrush(QBrush(hide_color))
         painter.drawRoundedRect(QRectF(x - 38*scale, y - 43*scale,
                                 76*scale, 76*scale), 17*scale, 17*scale)
-        painter.setBrush(QBrush(muscle))
+        painter.setBrush(QBrush(muscle_color))
         painter.drawRoundedRect(QRectF(x - 32*scale, y - 39*scale,
                                 64*scale, 43*scale), 15*scale, 15*scale)
-        painter.setBrush(QBrush(shadow))
+        painter.setBrush(QBrush(shadow_color))
         painter.drawRoundedRect(QRectF(x - 25*scale, y - 8*scale,
                                 50*scale, 34*scale), 10*scale, 10*scale)
         # Bras
-        painter.setPen(QPen(muscle, clamp_to_min(15.0*scale, 7.0),
+        painter.setPen(QPen(muscle_color, clamp_to_min(15.0*scale, 7.0),
                        Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
         painter.drawLine(round(x-31*scale), round(y-24*scale),
                         round(x-48*scale), round(y+5*scale))
         painter.drawLine(round(x+31*scale), round(y-24*scale),
                         round(x+48*scale), round(y+5*scale))
-        painter.setPen(QPen(shadow, clamp_to_min(3.0 * scale, 1.0)))
-        painter.setBrush(QBrush(muscle))
+        painter.setPen(QPen(shadow_color, clamp_to_min(3.0 * scale, 1.0)))
+        painter.setBrush(QBrush(muscle_color))
         painter.drawEllipse(QRectF(x-52*scale, y-1*scale, 17*scale, 35*scale))
         painter.drawEllipse(QRectF(x+35*scale, y-1*scale, 17*scale, 35*scale))
 
         # Tête
         head = QRectF(x-24*scale, y-13*scale, 48*scale, 48*scale)
-        painter.setPen(QPen(outline, clamp_to_min(2.5*scale, 1.0)))
-        painter.setBrush(QBrush(hide))
+        painter.setPen(QPen(outline_color, clamp_to_min(2.5*scale, 1.0)))
+        painter.setBrush(QBrush(hide_color))
         painter.drawRoundedRect(head, 10*scale, 10*scale)
 
         # Cornes
-        horn_pen = QPen(QColor("#e0d0ad"), clamp_to_min(6.0*scale, 2.0),
+        horn_pen: QPen = QPen(QColor("#e0d0ad"), clamp_to_min(6.0*scale, 2.0),
                         Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.setPen(horn_pen)
@@ -733,8 +787,8 @@ class DoomWidget(GamePainter):
             ]))
 
         # Jambes
-        painter.setPen(QPen(outline, clamp_to_min(2.0*scale, 1.0)))
-        painter.setBrush(QBrush(shadow))
+        painter.setPen(QPen(outline_color, clamp_to_min(2.0*scale, 1.0)))
+        painter.setBrush(QBrush(shadow_color))
         painter.drawRoundedRect(QRectF(x-27*scale, y+29*scale,
                                        22*scale, 30*scale), 6*scale, 5*scale)
         painter.drawRoundedRect(QRectF(x+5*scale, y+29*scale,
@@ -756,13 +810,13 @@ class DoomWidget(GamePainter):
     ):
 
         # Cyberdemon
-        skin = QColor("#865447")
-        skin_light = QColor("#b47b63")
-        metal = QColor("#68747b")
-        metal_light = QColor("#b0b9b7")
-        outline = QColor("#211a1c")
+        skin_color = QColor("#865447")
+        skin_light_color = QColor("#b47b63")
+        metal_color = QColor("#68747b")
+        metal_light_color = QColor("#b0b9b7")
+        outline_color = QColor("#211a1c")
 
-        painter.setPen(QPen(outline, clamp_to_min(3.0 * scale, 1.0)))
+        painter.setPen(QPen(outline_color, clamp_to_min(3.0 * scale, 1.0)))
         # Grandes cornes
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.setPen(QPen(QColor("#d2c09c"), clamp_to_min(8.0*scale, 2.0),
@@ -776,8 +830,8 @@ class DoomWidget(GamePainter):
         painter.drawPath(left_horn)
         painter.drawPath(right_horn)
         # Tête et cou.
-        painter.setPen(QPen(outline, clamp_to_min(3.0*scale, 1.0)))
-        painter.setBrush(QBrush(skin))
+        painter.setPen(QPen(outline_color, clamp_to_min(3.0*scale, 1.0)))
+        painter.setBrush(QBrush(skin_color))
         painter.drawEllipse(QRectF(x-22*scale, y-57*scale,
                                    44*scale, 43*scale))
         # Yeux rouges lumineux en combat, ambre hors combat.
@@ -793,7 +847,7 @@ class DoomWidget(GamePainter):
         painter.drawRoundedRect(QRectF(x-13*scale, y-29*scale,
                                        26*scale, 10*scale), 3*scale, 3*scale)
         # Torse
-        painter.setBrush(QBrush(skin_light))
+        painter.setBrush(QBrush(skin_light_color))
         painter.drawPolygon(QPolygonF([
             QPointF(x-23*scale, y-22*scale), QPointF(x-43*scale, y-12*scale),
             QPointF(x-37*scale, y+23*scale), QPointF(x-20*scale, y+31*scale),
@@ -802,40 +856,42 @@ class DoomWidget(GamePainter):
         ]))
         # Shield
         if armored:
-            painter.setBrush(QBrush(metal))
+            painter.setBrush(QBrush(metal_color))
             painter.drawPolygon(QPolygonF([
                 QPointF(x-25*scale, y-15*scale), QPointF(x, y-25*scale),
                 QPointF(x+25*scale, y-15*scale), QPointF(x+21*scale, y+15*scale),
                 QPointF(x, y+24*scale), QPointF(x-21*scale, y+15*scale),
             ]))
-            painter.setBrush(QBrush(metal_light))
+            painter.setBrush(QBrush(metal_light_color))
             painter.drawLine(round(x-15*scale), round(y-10*scale),
                             round(x+15*scale), round(y-10*scale))
+
         # Jambes : gauche organique, droite prothèse.
-        painter.setBrush(QBrush(skin))
+        painter.setBrush(QBrush(skin_color))
         painter.drawRoundedRect(QRectF(x-27*scale, y+27*scale,
                                        19*scale, 34*scale), 5*scale, 5*scale)
-        painter.setBrush(QBrush(metal))
+        painter.setBrush(QBrush(metal_color))
         painter.drawRoundedRect(QRectF(x+8*scale, y+26*scale,
                                        20*scale, 34*scale), 3*scale, 3*scale)
-        painter.setBrush(QBrush(metal_light))
+        painter.setBrush(QBrush(metal_light_color))
         painter.drawEllipse(QRectF(x+12*scale, y+34*scale, 12*scale, 9*scale))
-        painter.setPen(QPen(outline, clamp_to_min(3.0*scale, 1.0)))
+        painter.setPen(QPen(outline_color, clamp_to_min(3.0*scale, 1.0)))
         painter.drawLine(round(x-27*scale), round(y+60*scale),
                         round(x-5*scale), round(y+60*scale))
         painter.drawLine(round(x+6*scale), round(y+60*scale),
                         round(x+31*scale), round(y+60*scale))
+
         # Bras gauche griffu, bras droit terminé par un lance-roquettes.
-        painter.setPen(QPen(skin, clamp_to_min(12.0*scale, 4.0),
+        painter.setPen(QPen(skin_color, clamp_to_min(12.0*scale, 4.0),
                             Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
         painter.drawLine(round(x-31*scale), round(y-10*scale),
                         round(x-45*scale), round(y+20*scale))
-        painter.setPen(QPen(metal, clamp_to_min(13.0*scale, 5.0),
+        painter.setPen(QPen(metal_color, clamp_to_min(13.0*scale, 5.0),
                             Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
         painter.drawLine(round(x+31*scale), round(y-10*scale),
                         round(x+48*scale), round(y+8*scale))
-        painter.setPen(QPen(outline, clamp_to_min(2.5*scale, 1.0)))
-        painter.setBrush(QBrush(metal))
+        painter.setPen(QPen(outline_color, clamp_to_min(2.5*scale, 1.0)))
+        painter.setBrush(QBrush(metal_color))
         painter.drawRoundedRect(QRectF(x+38*scale, y+1*scale,
                                        32*scale, 17*scale), 4*scale, 4*scale)
         painter.setBrush(QBrush(QColor("#242a2d")))
@@ -853,13 +909,13 @@ class DoomWidget(GamePainter):
         armored: bool,
     ) -> None:
 
-        hide = QColor("#655b54") if armored else QColor("#71352f")
-        body = QColor("#81756d") if armored else QColor("#a54b3c")
-        dark = QColor("#292329")
+        hide_color = QColor("#655b54") if armored else QColor("#71352f")
+        body_color = QColor("#81756d") if armored else QColor("#a54b3c")
+        dark_color = QColor("#292329")
 
         # Cornes / épaules larges pour une silhouette de démon, pas un simple bonhomme.
-        painter.setPen(QPen(dark, 4))
-        painter.setBrush(QBrush(hide))
+        painter.setPen(QPen(dark_color, 4))
+        painter.setBrush(QBrush(hide_color))
         painter.drawPolygon(QPolygonF([
             QPointF(x - 22 * scale, y - 42 * scale),
             QPointF(x - 39 * scale, y - 66 * scale),
@@ -872,7 +928,7 @@ class DoomWidget(GamePainter):
             QPointF(x + 35 * scale, y - 31 * scale),
             QPointF(x + 17 * scale, y - 18 * scale),
         ]))
-        painter.setBrush(QBrush(body))
+        painter.setBrush(QBrush(body_color))
         painter.drawEllipse(
             QRectF(x - 25 * scale, y - 53 * scale, 50 * scale, 48 * scale)
         )
@@ -886,7 +942,7 @@ class DoomWidget(GamePainter):
             QPointF(x + 53 * scale, y + 5 * scale),
             QPointF(x + 34 * scale, y - 13 * scale),
         ]))
-        painter.setBrush(QBrush(hide))
+        painter.setBrush(QBrush(hide_color))
         painter.drawPolygon(QPolygonF([
             QPointF(x - 22 * scale, y + 18 * scale),
             QPointF(x - 18 * scale, y + 56 * scale),
@@ -898,8 +954,8 @@ class DoomWidget(GamePainter):
         ]))
 
         # Bras et griffes.
-        painter.setPen(QPen(dark, 3))
-        painter.setBrush(QBrush(hide))
+        painter.setPen(QPen(dark_color, 3))
+        painter.setBrush(QBrush(hide_color))
         painter.drawLine(round(x - 34 * scale), round(y - 5 * scale), round(x - 48 * scale), round(y + 25 * scale))
         painter.drawLine(round(x + 34 * scale), round(y - 5 * scale), round(x + 48 * scale), round(y + 25 * scale))
         for claw_side in (-1, 1):
@@ -947,26 +1003,29 @@ class DoomWidget(GamePainter):
     def _draw_death_explosion(self, painter: QPainter) -> None:
         """Éclatement sanglant à la mort du mob"""
 
-        effect = getattr(self, "_doom_explosion", None)
+        effect: tuple|None = getattr(self, "_doom_explosion", None)
+
         if effect is None:
             return
 
         x, y, scale, started = effect
-        age = time.monotonic() - started
-        duration = 0.95
+
+        age: float = time.monotonic() - started
+        duration: float = 0.95
+
         if age >= duration:
             self._doom_explosion = None
             return
 
-        progress = clamp_between(age / duration, 0.0, 1.0)
-        fade = (1.0 - progress) ** 1.35
+        progress: float = clamp_between(age / duration, 0.0, 1.0)
+        fade: float = (1.0 - progress) ** 1.35
 
         painter.save()
 
         painter.setPen(Qt.PenStyle.NoPen)
 
         # Bref nuage rouge sombre au point d'impact.
-        radius = (13.0 + 43.0 * progress) * scale * 1.22
+        radius: float = (13.0 + 43.0 * progress) * scale * 1.22
         cloud = QRadialGradient(QPointF(x, y), clamp_to_min(radius, 1.0))
         cloud.setColorAt(0.0, QColor(105, 8, 18, int(185 * fade)))
         cloud.setColorAt(0.45, QColor(75, 4, 12, int(130 * fade)))
@@ -976,8 +1035,8 @@ class DoomWidget(GamePainter):
 
         # Éclaboussures et fragments projetés avec une trajectoire descendante.
         for i in range(13):
-            angle = (2.0 * math.pi * i / 13.0) + 0.23
-            speed = (28.0 + (i % 4) * 12.0) * scale * 1.25
+            angle: float = (2.0 * math.pi * i / 13.0) + 0.23
+            speed: float = (28.0 + (i % 4) * 12.0) * scale * 1.25
             dx = math.cos(angle) * speed * progress
             dy = math.sin(angle) * speed * progress * 1.25 + 33.0 * scale * progress * progress
             size = (4.0 + (i % 3) * 3.0) * scale * (0.75 + 0.25 * fade)
@@ -1018,34 +1077,35 @@ class DoomWidget(GamePainter):
     ) -> None:
         """Flaques et morceaux résultant de l'explosion du mob!"""
 
-        decals = getattr(self, "_doom_blood_decals", None)
+        decals: list|None = getattr(self, "_doom_blood_decals", None)
         if not decals:
             return
 
-        current_distance = float(game.world_distance)
-        visible = []
+        current_distance: float = float(game.world_distance)
+        visible: list[tuple] = []
 
         painter.save()
 
         painter.setPen(Qt.PenStyle.NoPen)
         for born_distance, span, start_t, side, monster_scale, seed in decals:
-            travelled = current_distance - born_distance
-            remaining = span - travelled
+            travelled: float = current_distance - born_distance
+            remaining: float = span - travelled
             if remaining <= 0.0:
                 continue
+
             visible.append((born_distance, span, start_t, side, monster_scale, seed))
             if travelled < 0.0:
                 continue
 
-            progress = clamp_between(travelled / span, 0.0, 1.0)
+            progress: float = clamp_between(travelled / span, 0.0, 1.0)
             t = start_t + (1.0 - start_t) * progress
-            perspective = 0.30 + 1.45 * t
+            perspective: float = 0.30 + 1.45 * t
             x = center + side * (10.0 + 148.0 * t) + opening_shift * (1.0 - t)
             y = opening_bottom + (bottom - opening_bottom) * t
-            size_factor = clamp_to_min(monster_scale, 0.72)
+            size_factor: float = clamp_to_min(monster_scale, 0.72)
             w = (20.0 + 48.0 * t) * size_factor
             h = (7.0 + 15.0 * t) * size_factor
-            alpha = int(190 * (0.45 + 0.55 * t))
+            alpha: int = int(190 * (0.45 + 0.55 * t))
 
             # Flaque irrégulière, sans flash ni couleur surnaturelle.
             painter.setBrush(QBrush(QColor(48, 5, 9, alpha)))
@@ -1057,8 +1117,8 @@ class DoomWidget(GamePainter):
 
             # Corps écrasé mais en volume : ombre portée, masse sombre,
             # relief rouge et quelques morceaux épais avec une face éclairée.
-            body_w = (15.0 + 29.0 * t) * size_factor
-            body_h = (6.0 + 11.0 * t) * size_factor
+            body_w: float = (15.0 + 29.0 * t) * size_factor
+            body_h: float = (6.0 + 11.0 * t) * size_factor
             painter.setBrush(QBrush(QColor(20, 3, 5, int(alpha * 0.78))))
             painter.drawEllipse(QRectF(x - body_w * 0.72, y - body_h * 0.24,
                                        body_w * 1.44, body_h * 0.94))
@@ -1074,11 +1134,11 @@ class DoomWidget(GamePainter):
 
             for i in range(5):
                 # Pseudo-aléatoire stable : des morceaux irréguliers et épais.
-                n = math.sin((seed + i * 19) * 12.9898) * 43758.5453
-                r = n - math.floor(n)
-                dx = (r - 0.5) * w * 1.45
-                dy = (0.10 + ((i * 7) % 5) * 0.12) * h
-                chunk = (3.0 + r * 5.8) * perspective * size_factor
+                n: float = math.sin((seed + i * 19) * 12.9898) * 43758.5453
+                r: float = n - math.floor(n)
+                dx: float = (r - 0.5) * w * 1.45
+                dy: float = (0.10 + ((i * 7) % 5) * 0.12) * h
+                chunk: float = (3.0 + r * 5.8) * perspective * size_factor
                 painter.setBrush(QBrush(QColor(38, 7, 10, int(alpha * 0.98))))
                 painter.drawEllipse(QRectF(x + dx - chunk * 0.12, y + dy - chunk * 0.18,
                                            chunk * 1.45, chunk * 1.05))
@@ -1094,16 +1154,16 @@ class DoomWidget(GamePainter):
     def _draw_boss(self, painter: QPainter, game: Game) -> None:
         """Draw Boss"""
 
-        approach_duration = clamp_to_min(game.boss_approach_duration, 0.001)
-        approach = clamp_between(
+        approach_duration: float = clamp_to_min(game.boss_approach_duration, 0.001)
+        approach: float = clamp_between(
             game.boss_approach_elapsed / approach_duration,
             0.0, 1.0,
         )
         approach = approach * approach * (3.0 - 2.0 * approach)
-        bob = math.sin(game.elapsed * 2.0) * 9.0 * approach
-        cx = self.CENTER_X + math.sin(game.elapsed * 0.65) * 5.0 * approach
-        cy = self.HORIZON_Y + 34.0 + 78.0 * approach + bob
-        boss_scale = (0.38 + 0.62 * approach) * 1.12
+        bob: float = math.sin(game.elapsed * 2.0) * 9.0 * approach
+        cx: float = self.CENTER_X + math.sin(game.elapsed * 0.65) * 5.0 * approach
+        cy: float = self.HORIZON_Y + 34.0 + 78.0 * approach + bob
+        boss_scale: float = (0.38 + 0.62 * approach) * 1.12
 
         painter.save()
 
@@ -1117,7 +1177,7 @@ class DoomWidget(GamePainter):
             self._draw_boss_caco(painter, cx, cy, game)
 
         # Ombre au sol qui s'étire légèrement quand le boss monte.
-        shadow_width = 112.0 - bob * 1.2
+        shadow_width: float = 112.0 - bob * 1.2
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QBrush(QColor(10, 8, 14, 100)))
         painter.drawEllipse(QRectF(cx-shadow_width, cy+94, shadow_width*2, 20))
@@ -1125,13 +1185,13 @@ class DoomWidget(GamePainter):
         # Les impacts du fusil laissent des éclaboussures vertes très contrastées
         # sur le Cacodemon rouge, afin qu'ils restent visibles pendant le combat.
         painter.setPen(QPen(QColor("#183d20"), 1.5))
-        hit_count = min(
-            game.BOSS_HITS_REQUIRED,
+        hit_count: int = min(
             game.boss_hits,
+            game.BOSS_HITS_REQUIRED,
         )
         for hit_index in range(hit_count):
-            hit_x = cx - 53 + ((hit_index * 37) % 107)
-            hit_y = cy - 35 + ((hit_index * 23) % 82)
+            hit_x: float = cx - 53 + ((hit_index * 37) % 107)
+            hit_y: float = cy - 35 + ((hit_index * 23) % 82)
             painter.setBrush(QBrush(QColor("#72d447")))
             painter.drawEllipse(QRectF(hit_x, hit_y, 8, 10))
             painter.setPen(QPen(QColor("#72d447"), 2, Qt.PenStyle.SolidLine,
@@ -1147,7 +1207,7 @@ class DoomWidget(GamePainter):
 
         # Cacodemon
         cx, cy = x, y
-        mouth_open = 1.0 + 0.5 * (0.5 + 0.5 * math.sin(game.elapsed * 4.0))
+        mouth_open: float = 1.0 + 0.5 * (0.5 + 0.5 * math.sin(game.elapsed * 4.0))
 
         # Deux petites cornes qui émergent de la partie supérieure de l'œuf.
         painter.setPen(QPen(QColor("#381a20"), 4, Qt.PenStyle.SolidLine,
@@ -1184,15 +1244,15 @@ class DoomWidget(GamePainter):
         painter.drawEllipse(QRectF(cx-13, cy-32, 7, 7))
 
         # Bouche sombre ; ouverture animée, dents supérieures et inférieures.
-        mouth_h = 30.0 * mouth_open
-        mouth = QRectF(cx-45, cy+18, 90, mouth_h)
+        mouth_h: float = 30.0 * mouth_open
+        mouth_rect: QRectF = QRectF(cx-45, cy+18, 90, mouth_h)
         painter.setPen(QPen(QColor("#3b111b"), 3))
         painter.setBrush(QBrush(QColor("#211017")))
-        painter.drawRoundedRect(mouth, 15, 12)
+        painter.drawRoundedRect(mouth_rect, 15, 12)
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QBrush(QColor("#f2e4c8")))
         for i in range(6):
-            tx = cx - 36 + i*14
+            tx: float = cx - 36 + i*14
             painter.drawPolygon(QPolygonF([
                 QPointF(tx, cy+20), QPointF(tx+8, cy+20),
                 QPointF(tx+4, cy+20 + clamp_to_max(mouth_h*0.45, 12)),
@@ -1210,16 +1270,16 @@ class DoomWidget(GamePainter):
 
         # Chimère
         cx, cy = x, y
-        mouth_open = 1.0 + 0.5 * (0.5 + 0.5 * math.sin(game.elapsed * 4.0))
+        mouth_open: float = 1.0 + 0.5 * (0.5 + 0.5 * math.sin(game.elapsed * 4.0))
 
         # Six appendices serpentins derrière le corps.
         for i in range(6):
-            side = -1 if i < 3 else 1
-            j = i % 3
-            sx = cx + side * (54 + j * 12)
-            sy = cy + 18 + j * 14
-            ex = cx + side * (94 + j * 24)
-            ey = cy + 66 + j * 19
+            side: int = -1 if i < 3 else 1
+            j: int = i % 3
+            sx: float = cx + side * (54 + j * 12)
+            sy: float = cy + 18 + j * 14
+            ex: float = cx + side * (94 + j * 24)
+            ey: float = cy + 66 + j * 19
             painter.setPen(QPen(QColor("#273b3b"), 12 - j * 2,
                                 Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
             painter.drawLine(round(sx), round(sy), round(ex), round(ey))
@@ -1247,10 +1307,10 @@ class DoomWidget(GamePainter):
         painter.drawEllipse(QRectF(cx-55, cy-104, 110, 92))
 
         # Gueule ouverte et crocs.
-        mouth_h = 23.0 * mouth_open
-        mouth = QRectF(cx-42, cy-27, 84, mouth_h)
+        mouth_h: float = 23.0 * mouth_open
+        mouth_rect: QRectF = QRectF(cx-42, cy-27, 84, mouth_h)
         painter.setBrush(QBrush(QColor("#21151b")))
-        painter.drawRoundedRect(mouth, 15, 12)
+        painter.drawRoundedRect(mouth_rect, 15, 12)
         painter.setBrush(QBrush(QColor("#8a3030")))
         painter.drawEllipse(QRectF(cx-36, cy-27, 72, mouth_h))
         painter.setBrush(QBrush(QColor("#f1e4c6")))
@@ -1273,7 +1333,7 @@ class DoomWidget(GamePainter):
     def _draw_weapon(self, painter: QPainter, game: Game) -> None:
 
         # Fusil à pompe rétro : crosse, poignée, canon et deux tubes bien distincts.
-        recoil = 12.0 if game.shot_flash > 0 else 0.0
+        recoil: float = 12.0 if game.shot_flash > 0 else 0.0
         painter.setPen(QPen(QColor("#101116"), 4))
         painter.setBrush(QBrush(QColor("#6b4932")))
         painter.drawPolygon(QPolygonF([
@@ -1313,8 +1373,8 @@ class DoomWidget(GamePainter):
             painter.drawEllipse(QRectF(490, 420 + recoil, 20, 18))
             progress = game.bullet_progress
             if game.phase_name == game.GamePhase.BOSSFIGHT:
-                approach_duration = clamp_to_min(game.boss_approach_duration, 0.001)
-                approach = clamp_between(
+                approach_duration: float = clamp_to_min(game.boss_approach_duration, 0.001)
+                approach: float = clamp_between(
                     game.boss_approach_elapsed / approach_duration,
                     0.0, 1.0,
                 )
@@ -1349,13 +1409,13 @@ class DoomWidget(GamePainter):
     def _draw_bottom_hud(self, painter: QPainter, game: Game) -> None:
 
         # HUD: at the bottom of the game screen
-        top = self.HUD_TOP
-        painter.fillRect(QRectF(0,top,game.WIDTH,game.HEIGHT-top),QColor("#17191f"))
-        painter.setPen(QPen(QColor("#6b6e75"),2))
-        painter.drawLine(0,top,game.WIDTH,top)
+        top: int = self.HUD_TOP
+        painter.fillRect(QRectF(0, top, game.WIDTH,game.HEIGHT-top), QColor("#17191f"))
+        painter.setPen(QPen(QColor("#6b6e75"), 2))
+        painter.drawLine(0, top, game.WIDTH, top)
 
         # Scores (Kills & injuries)
-        painter.setFont(QFont(GAME_FONT,15,QFont.Weight.Bold))
+        painter.setFont(QFont(GAME_FONT, 15, QFont.Weight.Bold))
         painter.setPen(QPen(QColor("#e7dfcc")))
         painter.drawText(
             QRectF(24, top+12, 180, 28),
@@ -1379,17 +1439,18 @@ class DoomWidget(GamePainter):
         )
 
         # Visage changeant selon les blessures.
-        injuries = game.injuries
+        injuries: int = game.injuries
+        face_x: int = 470
         face_color = QColor(interpolate_color(
             color1= "#e0b890",
             color2= "#aa1010",
             ratio= log_norm(clamp_to_max(injuries, game.MAX_INJURIES), game.MAX_INJURIES, 4.0)
         ))
-        painter.setPen(QPen(QColor("#08090c"),3))
+        painter.setPen(QPen(QColor("#08090c"), 3))
         painter.setBrush(QBrush(face_color))
-        face_x = 470
         painter.drawEllipse(QRectF(face_x, top+7, 60, 60))
-        painter.setPen(QPen(QColor("#17191f"),4))
+        painter.setPen(QPen(QColor("#17191f"), 4))
+
         # Eyes
         if injuries < 2:
             painter.drawLine(face_x+12, top+24, face_x+25, top+31)
@@ -1400,6 +1461,7 @@ class DoomWidget(GamePainter):
         else:
             painter.drawLine(face_x+12, top+31, face_x+25, top+24)
             painter.drawLine(face_x+36, top+24, face_x+49, top+31)
+
         # Mouth
         if is_between(injuries, 1, 2):
             painter.drawLine(face_x+15, top+38 , face_x+45, top+38)
@@ -1412,7 +1474,7 @@ class DoomWidget(GamePainter):
 
         # Inst. Cadence
         cadence = game.current_spm
-        cadence_text = "--" if cadence is None else f"{cadence:.1f}"
+        cadence_text: str = "--" if cadence is None else f"{cadence:.1f}"
         painter.setFont(QFont(GAME_FONT, 18, QFont.Weight.Bold))
         painter.setPen(QPen(QColor("#e7dfcc")))
         painter.drawText(
@@ -1423,7 +1485,7 @@ class DoomWidget(GamePainter):
 
         # Phase time
         painter.setFont(QFont(GAME_FONT, 12, QFont.Weight.Bold))
-        phase_text = (
+        phase_text: str = (
             f"{clamp_to_zero(game.explore_remaining):.1f} s"
             if game.phase_name == game.GamePhase.EXPLORE
             else (
@@ -1452,7 +1514,7 @@ class DoomWidget(GamePainter):
         painter.setFont(QFont(GAME_FONT,14,QFont.Weight.Bold))
         if game.phase_name == game.GamePhase.BOSSFIGHT:
             boss_color = QColor("#c744d9")
-            self.PULSATOR.paint(painter, 670, top+40, game.elapsed, game.BOSS_CADENCE,boss_color)
+            self.PULSATOR.paint(painter, 670, top+40, game.elapsed, game.BOSS_CADENCE, boss_color)
             painter.setPen(QPen(boss_color))
             painter.drawText(640, top + 80, f"{game.BOSS_CADENCE:.0f} {get_text('SPM_UNIT')}")
         # Sinon un Pulse à 24 CPM pour avancer et l'autre à 32 pour tirer

@@ -8,7 +8,7 @@ from setup.lang import get_text
 from setup.utils import is_within
 
 from games.game import Game
-from games.game_input import GameInput, input_cadence
+from games.game_input import GameInput
 
 # =============================================================================
 @dataclass(slots=True)
@@ -74,12 +74,12 @@ class PathGame(Game):
 
         distance: float = 0.0
         while len(self.segments) < 7:
-            lane = self._next_stint_lane()
+            lane: int = self._next_stint_lane()
             self.segments.append(PathSegment(distance, lane))
             distance += self.SEGMENT_LENGTH
 
         # Les objets de décor sont placés sur les bas-côtés, à des profondeurs variées.
-        scenery_distance = 180.0
+        scenery_distance: float = 180.0
         while scenery_distance < 1900.0:
             self._add_scenery(scenery_distance)
             scenery_distance += random.uniform(150.0, 310.0)
@@ -87,33 +87,40 @@ class PathGame(Game):
     # -------------------------------------------------------------------------
     def update_game(self, dt: float, game_input: GameInput) -> None:
         
-        self.current_spm = input_cadence(game_input)
-        target_lane = self._cadence_lane(self.current_spm)
+        self.current_spm = game_input.cadence
+
+        target_lane: int|None = self._cadence_lane(self.current_spm)
         if target_lane is not None:
             self.player_lane = target_lane
+
         self.matching = bool(
             self.segments
             and self.player_lane is not None
             and self.player_lane == self.segments[0].lane
         )
+
         if self.matching:
             self._score_fraction += dt * self.POINTS_PER_SECOND
-            points = int(self._score_fraction)
+            points: int = int(self._score_fraction)
             if points:
                 self.add_score(points)
                 self._score_fraction -= points
+
         for segment in self.segments:
             segment.distance -= self.SCROLL_SPEED * dt
         for item in self.scenery:
             item.distance -= self.SCROLL_SPEED * dt
+
         self.scenery = [item for item in self.scenery if item.distance > -180.0]
-        farthest_scenery = max((item.distance for item in self.scenery), default=0.0)
+        farthest_scenery: float = max((item.distance for item in self.scenery), default= 0.0)
 
         while farthest_scenery < 1700.0:
             farthest_scenery += random.uniform(150.0, 310.0)
             self._add_scenery(farthest_scenery)
+
         while self.segments and self.segments[0].distance <= -self.SEGMENT_LENGTH:
             self.segments.pop(0)
+
         while len(self.segments) < 7:
             last = self.segments[-1] if self.segments else PathSegment(0.0, 1)
             lane = self._next_stint_lane()
@@ -124,6 +131,7 @@ class PathGame(Game):
 
     # -------------------------------------------------------------------------
     def _add_scenery(self, distance: float) -> None:
+
         self.scenery.append(PathScenery(
             distance= distance,
             side= random.choice((-1, 1)),
@@ -152,8 +160,8 @@ class PathGame(Game):
         """Maintient chaque voie 5 à 7 tuiles avant de changer de voie."""
 
         if self._stint_tiles_remaining <= 0:
-            previous = self._stint_lane
-            choices = [lane for lane in range(3) if lane != previous]
+            previous: int = self._stint_lane
+            choices: list[int] = [lane for lane in range(3) if lane != previous]
             self._stint_lane = random.choice(choices)
             self._stint_tiles_remaining = random.randint(5, 7)
 

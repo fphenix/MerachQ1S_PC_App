@@ -6,7 +6,7 @@ from setup.lang import get_text
 from setup.utils import is_within, clamp_to_zero
 
 from games.game import Game
-from games.game_input import GameInput, input_cadence
+from games.game_input import GameInput
 
 # =============================================================================
 class SimonGame(Game):
@@ -90,7 +90,7 @@ class SimonGame(Game):
 
         self._reset_cadence_candidate()
 
-        new_pick = random.randrange(len(self.CADENCE_TARGETS))
+        new_pick: int = random.randrange(len(self.CADENCE_TARGETS))
         self.sequence.append(new_pick)
         self.round_number = len(self.sequence)
         self.active_lane = self.sequence[0]
@@ -115,7 +115,7 @@ class SimonGame(Game):
     # -------------------------------------------------------------------------
     def update_game(self, dt: float, game_input: GameInput) -> None:
 
-        self.current_spm = input_cadence(game_input)
+        self.current_spm = game_input.cadence
         self.flash_remaining = clamp_to_zero(self.flash_remaining - dt)
         if self.flash_remaining <= 0.0:
             self.active_lane = None
@@ -130,7 +130,7 @@ class SimonGame(Game):
 
             self.message_key = "GAME_SIMON_WATCH"
             self.playback_elapsed += dt
-            cycle = self.PLAYBACK_ON_SECONDS + self.PLAYBACK_GAP_SECONDS
+            cycle: float = self.PLAYBACK_ON_SECONDS + self.PLAYBACK_GAP_SECONDS
             while self.playback_elapsed >= cycle and self.showing_sequence:
                 self.playback_elapsed -= cycle
                 self.playback_repeat_count += 1
@@ -163,7 +163,7 @@ class SimonGame(Game):
         if not game_input.stroke_event:
             return
 
-        cadence = self.current_spm
+        cadence: float|None = self.current_spm
 
         # Une cadence très basse pendant le tour du joueur signifie qu'il est
         # probablement perdu : Simon redémontre la séquence courante, sans
@@ -173,7 +173,7 @@ class SimonGame(Game):
             self._replay_sequence()
             return
 
-        lane = self._cadence_lane(cadence)
+        lane: int|None = self._cadence_lane(cadence)
         if lane is None or cadence is None:
             self._reset_cadence_candidate()
             self.message_key = "GAME_SIMON_WAIT_CADENCE"

@@ -27,8 +27,8 @@ class FishingWidget(GamePainter):
         painter.translate(0, game.HUD_HEIGHT)
 
         # Couloirs
-        bg_color = QColor("#91c252")
-        bg_color_light = [125, 110, 100, 75, 50]
+        bg_color: QColor = QColor("#91c252")
+        bg_color_light: list[int] = [125, 110, 100, 75, 50]
         for lane in range(0, game.LANE_COUNT):
             painter.setPen(QPen(bg_color.lighter(bg_color_light[lane])))
             y = round(lane * game.LANE_HEIGHT)
@@ -63,16 +63,16 @@ class FishingWidget(GamePainter):
 
         # Gameplay B : trois consignes, sans afficher les niveaux du mode A.
         else:
-            pulse_specs = (
-                (1, game.CADENCE_UP, "↑"),
+            pulse_specs: list[tuple[float, float, str]] = [
+                (1.0, game.CADENCE_UP, "↑"),
                 (2.5, game.CADENCE_STAY, "="),
-                (4, game.CADENCE_DOWN, "↓"),
-            )
+                (4.0, game.CADENCE_DOWN, "↓"),
+            ]
 
             symbol_font = QFont(GAME_FONT, 20, QFont.Weight.Bold)
             painter.setFont(symbol_font)
             for row_position, spm, symbol in pulse_specs:
-                center_y = round((row_position - 0.5) * game.LANE_HEIGHT)
+                center_y: int = round((row_position - 0.5) * game.LANE_HEIGHT)
                 self.PULSATOR.paint(
                     painter,
                     36, center_y,
@@ -105,8 +105,8 @@ class FishingWidget(GamePainter):
     # -------------------------------------------------------------------------
     def _draw_net(self, painter: QPainter, game: Game) -> None:
         
-        net_x = game.NET_LEFT_MARGIN
-        net_y = round(game.net_y)
+        net_x: int = game.NET_LEFT_MARGIN
+        net_y: int = round(game.net_y)
         painter.setPen(QPen(QColor("#4b3527"), 5))
         painter.drawLine(
             net_x + game.NET_WIDTH // 2, net_y + game.NET_HEIGHT - 4,
@@ -137,20 +137,21 @@ class FishingWidget(GamePainter):
 
         painter.save()
 
-        size = game.INSECTS_DATA[insect.kind]["pxsize"]
-        cx = insect.x + size / 2
-        cy = insect.y + size / 2
-        scale = size / 30.0
+        size: int = game.INSECTS_DATA[insect.kind]["pxsize"]
+        cx: float = insect.x + size / 2
+        cy: float = insect.y + size / 2
+        scale: float = size / 30.0
 
         painter.translate(cx, cy)
-        hflip = -1
+        hflip: float = -1.0
         painter.scale(hflip * scale, scale)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
 
-        if insect.kind == "butterfly":
+        is_butterfly: bool = insect.kind == "butterfly"
+        is_hornet: bool = insect.kind == "hornet"
+        if is_butterfly:
             self._draw_butterfly(painter)
         else:
-            is_hornet = insect.kind == "hornet"
             self._draw_bee(painter, is_hornet)
 
         painter.restore()

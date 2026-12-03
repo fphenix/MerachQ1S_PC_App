@@ -42,6 +42,7 @@ class PigeonWidget(GamePainter):
             painter.drawEllipse(cx, cy, 43, 17)
             painter.drawEllipse(cx + 12, cy - 8, 24, 23)
             painter.drawEllipse(cx + 26, cy - 3, 26, 19)
+
         painter.setBrush(QBrush(QColor("#a5d17c")))
         painter.drawEllipse(-100, game.HUD_HEIGHT + 48, 500, 130)
         painter.drawEllipse(250, game.HUD_HEIGHT + 52, 500, 120)
@@ -85,10 +86,10 @@ class PigeonWidget(GamePainter):
         for pn in range(2):
             # Pulse Open
             if pn == 0:
-                target_spm = game.CADENCE_OPEN
-                color = QColor("#105f07" if game.cages_open else "#ffffff")
-                pulse_x = 200
-                message = get_text("GAME_PIGEON_OPENING_PROMPT")
+                target_spm: float = game.CADENCE_OPEN
+                color: QColor = QColor("#105f07" if game.cages_open else "#ffffff")
+                pulse_x: int = 200
+                message: str = get_text("GAME_PIGEON_OPENING_PROMPT")
 
             # Pulse Shoot
             else:
@@ -98,8 +99,7 @@ class PigeonWidget(GamePainter):
                 message = get_text("GAME_PIGEON_SHOOTING_PROMPT")
 
             pulse_y = game.HUD_HEIGHT + 350
-            text_width = 220
-            alignment = Qt.AlignmentFlag.AlignLeft
+            text_width: int = 220
 
             self.PULSATOR.paint(
                 painter, pulse_x, pulse_y, game.elapsed, target_spm, color
@@ -108,7 +108,7 @@ class PigeonWidget(GamePainter):
             painter.drawText(
                 pulse_x -90, pulse_y -42,
                 text_width, 25,
-                alignment,
+                Qt.AlignmentFlag.AlignLeft,
                 message
             )
 
@@ -135,7 +135,7 @@ class PigeonWidget(GamePainter):
         painter.drawLine(-11, -1, -13, 6) # tail
         painter.drawLine(-8, 2, -12, 2) # tail
         painter.setPen(QPen(QColor("#aaaaaa"), 4)) # wing
-        wing_y = round(math.sin(bird.phase * 2) * 4)
+        wing_y: int = round(math.sin(bird.phase * 2) * 4)
         painter.drawLine(-1, 0, -11, wing_y - 7)
             
         painter.restore()
@@ -146,7 +146,7 @@ class PigeonWidget(GamePainter):
         painter.save()
 
         # Cage
-        cage_color = QColor("#ee8d3e") if game.cages_open else QColor("#854f11")
+        cage_color: QColor = QColor("#ee8d3e") if game.cages_open else QColor("#854f11")
         painter.setPen(QPen(cage_color, 4))
         painter.setBrush(Qt.BrushStyle.NoBrush)
         cage_y = game.HUD_HEIGHT + 15

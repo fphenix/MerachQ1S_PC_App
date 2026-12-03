@@ -15,7 +15,7 @@ from setup.utils import (
 )
 
 from games.game import Game
-from games.game_input import GameInput, input_cadence
+from games.game_input import GameInput
 
 # =============================================================================
 @dataclass
@@ -128,18 +128,18 @@ class DoomGame(Game):
     # -------------------------------------------------------------------------
     def update_game(self, dt: float, game_input: GameInput) -> None:
 
-        self.current_spm = input_cadence(game_input)
-        self.shot_flash = clamp_to_zero(self.shot_flash - dt)
-        self.hit_flash = clamp_to_zero(self.hit_flash - dt)
-        cadence = self.current_spm or 0.0
+        self.current_spm: float|None = game_input.cadence
+        cadence: float = self.current_spm or 0.0
+        self.shot_flash: float = clamp_to_zero(self.shot_flash - dt)
+        self.hit_flash: float = clamp_to_zero(self.hit_flash - dt)
 
-        is_explore_cadence = is_between(
+        is_explore_cadence: bool = is_between(
             cadence,
             self.MOVE_CADENCE - self.MOVE_TOLERANCE_LOW,
             self.MOVE_CADENCE + self.MOVE_TOLERANCE_HIGH
         )
-        is_combat_cadence = (cadence > (self.FIRE_CADENCE - self.FIRE_TOLERANCE))
-        is_boss_cadence = is_within(cadence, self.BOSS_CADENCE, self.BOSS_CADENCE_TOLERANCE)
+        is_combat_cadence: bool = (cadence > (self.FIRE_CADENCE - self.FIRE_TOLERANCE))
+        is_boss_cadence: bool = is_within(cadence, self.BOSS_CADENCE, self.BOSS_CADENCE_TOLERANCE)
 
         # Après les 300 secondes de niveau, le boss impose 35 secondes à 34 SPM.
         if (
@@ -170,13 +170,15 @@ class DoomGame(Game):
                 self.bullet_progress = 0.0
                 self.shot_flash = 0.0
                 self.message_key = "GAME_DOOM_BOSS"
+
                 return
 
             self.boss_remaining = clamp_to_zero(self.boss_remaining - dt)
 
             if game_input.stroke_event:
+
                 if is_boss_cadence:
-                    stroke_count = clamp_to_min(game_input.stroke_delta, 1)
+                    stroke_count: int = clamp_to_min(game_input.stroke_delta, 1)
                     self.boss_hits += stroke_count
                     self.shot_flash = 0.12
                     self.bullet_progress = 1.0
@@ -188,7 +190,9 @@ class DoomGame(Game):
             if self.boss_remaining <= 0.0:
                 self.boss_defeated = (self.boss_hits >= self.BOSS_HITS_REQUIRED)
                 self.message_key = (
-                    "GAME_DOOM_BOSS_VICTORY" if self.boss_defeated else "GAME_OVER"
+                    "GAME_DOOM_BOSS_VICTORY"
+                    if self.boss_defeated
+                    else "GAME_OVER"
                 )
                 self.score = self.kills
                 self.finished = True
@@ -204,17 +208,20 @@ class DoomGame(Game):
                 if is_explore_cadence
                 else "GAME_DOOM_ROW_TO_MOVE"
             )
+
             if is_explore_cadence:
                 self.world_distance += dt
                 self.explore_remaining -= dt
+
                 # Animation complète entrée -> apex -> sortie. Le virage suivant
                 # n'est programmé qu'après la fin de cette fenêtre.
-                turn_duration = self.TURN_DURATION
-                turn_end_distance = self.turn_start_distance + turn_duration
+                turn_duration: float = self.TURN_DURATION
+                turn_end_distance: float = self.turn_start_distance + turn_duration
+
                 if self.world_distance < self.turn_start_distance:
                     self.turn_progress = 0.0
                 elif self.world_distance < turn_end_distance:
-                    progress = (self.world_distance - self.turn_start_distance) / turn_duration
+                    progress: float = (self.world_distance - self.turn_start_distance) / turn_duration
                     self.turn_progress = math.sin(math.pi * progress)
                 else:
                     self.turn_progress = 0.0
@@ -224,9 +231,12 @@ class DoomGame(Game):
 
                 # Une pièce s'ouvre progressivement puis se referme : pas de saut
                 # brutal de largeur au changement d'intervalle.
-                room_cycle = int(self.world_distance // 38.0) % 3
-                room_phase = (self.world_distance % 38.0) / 38.0
-                self.room_open = room_cycle == 1 and is_between(room_phase, 0.0, 1.0, True, True)
+                room_cycle: int = int(self.world_distance // 38.0) % 3
+                room_phase: float = (self.world_distance % 38.0) / 38.0
+                self.room_open: bool = (
+                    room_cycle == 1
+                    and is_between(room_phase, 0.0, 1.0, True, True)
+                )
                 self.room_progress = room_phase
 
                 if (
@@ -244,6 +254,7 @@ class DoomGame(Game):
 
                 if self.explore_remaining <= 0.0:
                     self._start_encounter()
+
             return
 
         # Combat
@@ -255,9 +266,14 @@ class DoomGame(Game):
             if is_combat_cadence
             else "GAME_DOOM_ROW_TO_MOVE"
         )
+
         if is_combat_cadence:
             self._shot_elapsed += dt
-            self.bullet_progress = clamp_to_max(self._shot_elapsed / self.SHOT_INTERVAL, 1.0)
+            self.bullet_progress = clamp_to_max(
+                self._shot_elapsed / self.SHOT_INTERVAL,
+                1.0
+            )
+
             while self._shot_elapsed >= self.SHOT_INTERVAL and self.enemies:
                 self._shot_elapsed -= self.SHOT_INTERVAL
                 self.bullet_progress = 0.0
@@ -287,8 +303,10 @@ class DoomGame(Game):
             if is_cyber
             else self.MONSTER_LIVES_PINKY
         )
+
         if is_armored:
             lives += 1
+
         self.enemies = [Monster(
             kind= self.MonsterType.CYBER if is_cyber else self.MonsterType.PINKY,
             armored= is_armored,
@@ -299,6 +317,7 @@ class DoomGame(Game):
             remaining= self.COMBAT_SECONDS,
             approach_progress= 0.0,
         )]
+
         self.message_key = "GAME_DOOM_ENEMY_CYBER" if is_cyber else "GAME_DOOM_ENEMY_PINKY"
 
     # -------------------------------------------------------------------------
@@ -307,7 +326,7 @@ class DoomGame(Game):
         if not self.enemies:
             self._spawn_approaching_enemy()
 
-        enemy = self.enemies[0]
+        enemy: Monster = self.enemies[0]
         enemy.approach_progress = 1.0
 
         self.phase_name = self.GamePhase.COMBAT
@@ -337,9 +356,11 @@ class DoomGame(Game):
         if not self.enemies:
             return
 
-        enemy = self.enemies[0]
+        enemy: Monster = self.enemies[0]
+
         enemy.hits -= 1
         enemy.blood += 1
+
         if not enemy.is_alive:
             self.enemies.clear()
             self.kills += 1
@@ -351,23 +372,28 @@ class DoomGame(Game):
 
     # -------------------------------------------------------------------------
     def hud_result_text(self) -> str:
-        result = (
+
+        result: str = (
             get_text("GAME_RACE_WON")
             if self.boss_defeated
             else f"{get_text('GAME_OVER')} — {get_text('GAME_RACE_LOST')}"
         )
-        score = (
+
+        score: str = (
             f"{get_text('GAME_DOOM_KILLS')}: {self.kills:03d}   |   "
             f"{get_text('GAME_DOOM_INJURIES')}: {self.injuries:03d}"
         )
+
         return f"{result}\n{score}"
 
     # -------------------------------------------------------------------------
     def hud_time_text(self) -> str:
+
         if self.phase_name == self.GamePhase.BOSSFIGHT:
             remaining = self.boss_remaining
         else:
             remaining = clamp_to_zero(self.LEVEL_DURATION_SECONDS - self.elapsed)
+
         return f"{get_text('TIME')}: {format_duration(remaining)}"
 
     # -------------------------------------------------------------------------

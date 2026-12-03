@@ -10,7 +10,7 @@ from setup.utils import (
 from setup.lang import get_text
 
 from games.game import Game
-from games.game_input import GameInput, input_cadence
+from games.game_input import GameInput
 
 # =============================================================================
 class RowMathsGame(Game):
@@ -28,7 +28,7 @@ class RowMathsGame(Game):
 
     ANSWER_CADENCES: tuple[int, ...] = (20, 24, 28, 32)
     ROUND_SECONDS: float = 30.0
-    FLASH_SECONDS: float = 15.0
+    FLASH_SECONDS: float = 20.0
     RESULT_SECONDS: float = 3.0
     FLASH_EVERY_MIN: int = 3
     FLASH_EVERY_MAX: int = 6
@@ -68,7 +68,7 @@ class RowMathsGame(Game):
         self.next_flash_at: int = random.randint(
             self.FLASH_EVERY_MIN, self.FLASH_EVERY_MAX
         )
-        self.samples: deque[float] = deque(maxlen=self.SAMPLE_COUNT)
+        self.samples: deque[float] = deque(maxlen= self.SAMPLE_COUNT)
         self.question: str = ""
         self.correct_answer: int = 0
         self.answers: list[int] = []
@@ -113,7 +113,7 @@ class RowMathsGame(Game):
         """Pièges issus d'erreurs plausibles, complétés par des variantes aléatoires."""
 
         candidates: set[int] = set()
-        limit = self.NUMBER_MAX * self.NUMBER_MAX
+        limit: int = self.NUMBER_MAX * self.NUMBER_MAX
 
         # Erreurs de calcul fréquentes : retenue oubliée, ordre inversé,
         # confusion d'opérateur et erreur d'unité/dizaine.
@@ -141,19 +141,19 @@ class RowMathsGame(Game):
 
         # Check if the distractor is within acceptable value range
         # and if it is not equal to the actual answer.
-        candidates = {
+        candidates: set[int] = {
             value for value in candidates
             if isinstance(value, int) and 0 <= value <= limit and value != result
         }
 
         # Les pièges ne doivent pas donner une règle de sélection répétitive :
         # on mélange les erreurs plausibles et des nombres arbitraires.
-        pool = list(candidates)
+        pool: list[int] = list(candidates)
         random.shuffle(pool)
 
-        selected = pool[:3]
+        selected: int = pool[:3]
         while len(selected) < 3:
-            candidate = random.randint(0, limit)
+            candidate: int = random.randint(0, limit)
             if candidate != result and candidate not in selected:
                 selected.append(candidate)
 
@@ -166,13 +166,13 @@ class RowMathsGame(Game):
 
         self.question_number += 1
 
-        operator = random.choice(self.OPERATORS)
+        operator: str = random.choice(self.OPERATORS)
 
         left, right = self._make_operands(operator)
         self.correct_answer = self._calculate(left, operator, right)
         self.question = f"{left} {operator} {right} = ?"
 
-        options = self._make_distractors(left, operator, right, self.correct_answer)
+        options: list[int] = self._make_distractors(left, operator, right, self.correct_answer)
         self.correct_index = random.randrange(len(self.ANSWER_CADENCES))
         options.insert(self.correct_index, self.correct_answer)
         self.answers = options
@@ -192,7 +192,7 @@ class RowMathsGame(Game):
     # -------------------------------------------------------------------------
     def update_game(self, dt: float, game_input: GameInput) -> None:
 
-        cadence = input_cadence(game_input)
+        cadence = game_input.cadence
         self.current_spm = cadence
 
         if self.showing_result:
@@ -204,22 +204,20 @@ class RowMathsGame(Game):
         self.round_elapsed += dt
 
         if game_input.stroke_event and cadence is not None:
-            stroke_count = max(game_input.stroke_delta, 1)
-            for _ in range(stroke_count):
-                self.samples.append(cadence)
+            self.samples.append(cadence)
 
-        round_duration = self.FLASH_SECONDS if self.flash_round else self.ROUND_SECONDS
+        round_duration: float = self.FLASH_SECONDS if self.flash_round else self.ROUND_SECONDS
         if self.round_elapsed >= round_duration:
             self._resolve_round()
 
     # -------------------------------------------------------------------------
     def _resolve_round(self) -> None:
 
-        sample_count = clamp_to_max(len(self.samples), self.SAMPLE_COUNT)
-        recent = list(self.samples)[-sample_count:] if self.samples else []
-        average = calc_average(recent) if len(recent) >= self.SAMPLE_COUNT else None
+        sample_count: int = clamp_to_max(len(self.samples), self.SAMPLE_COUNT)
+        recent: list[float] = list(self.samples)[-sample_count:] if self.samples else []
+        average: float|None = calc_average(recent) if len(recent) >= self.SAMPLE_COUNT else None
 
-        correct = (
+        correct: bool = (
             average is not None
             and is_within(
                 average,

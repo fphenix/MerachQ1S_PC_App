@@ -9,7 +9,7 @@ from setup.utils import interpolate
 from setup.utils import clamp_to_max
 
 from games.game import Game
-from games.game_input import GameInput, input_cadence
+from games.game_input import GameInput
 
 # =============================================================================
 @dataclass(slots=True)
@@ -100,7 +100,7 @@ class MarioGame(Game):
 
         # Un tronçon récurrent de niveau est répété jusqu'au château. Cela évite
         # que les 3 dernières minutes de jeu se déroulent dans un décor vide.
-        platform_template = [
+        platform_template: list[tuple[int, int, int, str]] = [
             (780, 240, 470, "floating"),
             (1380, 205, 480, "linked"),
             (1980, 230, 430, "floating"),
@@ -118,7 +118,8 @@ class MarioGame(Game):
             (11280, 275, 465, "floating"),
             (12120, 300, 455, "stairs"),
         ]
-        coin_template = [
+
+        coin_template: list[tuple[int, int]] = [
             (520, 455), (970, 420), (1180, 435), (1740, 440),
             (2160, 365), (2205, 345), (2250, 365), (3000, 400),
             (3780, 370), (3825, 350), (3870, 370), (4500, 410),
@@ -130,14 +131,16 @@ class MarioGame(Game):
             (10680, 390), (10750, 335), (10820, 300), (10890, 335),
             (10960, 390), (11030, 335), (11100, 300), (11170, 335), (11240, 390),
         ]
-        enemy_template = (2460, 4260, 5940, 8220, 9900, 11880)
 
-        segment_length = 13200.0
-        segment_count = int(self.LEVEL_LENGTH // segment_length) + 1
+        enemy_template: list[int] = [2460, 4260, 5940, 8220, 9900, 11880]
 
-        self.platforms = []
-        self.coins = []
-        self.enemies = []
+        segment_length: float = 13200.0
+        segment_count: int = int(self.LEVEL_LENGTH // segment_length) + 1
+
+        self.platforms: list[Platform] = []
+        self.coins: list[Coin] = []
+        self.enemies: list[Enemy] = []
+
         for segment_index in range(segment_count):
             offset = segment_index * segment_length
             for x, width, top, kind in platform_template:
@@ -156,28 +159,36 @@ class MarioGame(Game):
     # -------------------------------------------------------------------------
     def update_game(self, dt: float, game_input: GameInput) -> None:
         
-        self.current_spm = input_cadence(game_input)
-        cadence = self.current_spm or 0.0
-        speed_factor = self._speed_factor(cadence)
+        self.current_spm = game_input.cadence
+        cadence: float = self.current_spm or 0.0
+        speed_factor: float = self._speed_factor(cadence)
         self.last_speed_factor = speed_factor
 
         # La course et le saut sont indépendants : le déplacement horizontal
         # continue pendant le saut. Le saut est déclenché sur un coup de rame.
-        if game_input.stroke_event and cadence >= self.JUMP_TRIGGER_FROM and not self.jumping:
+        if (
+            game_input.stroke_event
+            and cadence >= self.JUMP_TRIGGER_FROM
+            and not self.jumping
+        ):
             self.jumping = True
             self.jump_elapsed = 0.0
 
-        jump_height_before = self._jump_height()
-        proposed_distance = self.world_distance + self.RUN_SPEED * speed_factor * dt
-        current_feet = self.player_ground_y - jump_height_before
+        jump_height_before: float = self._jump_height()
+        proposed_distance: float = self.world_distance + self.RUN_SPEED * speed_factor * dt
+        current_feet: float = self.player_ground_y - jump_height_before
 
         # Seuls les murs / faces verticales du terrain lié bloquent le joueur.
         for platform in self.platforms:
             if platform.kind != "linked":
                 continue
-            wall_screen_x = platform.x - self.world_distance + self.PLAYER_X
-            next_wall_screen_x = platform.x - proposed_distance + self.PLAYER_X
-            if wall_screen_x >= self.PLAYER_X + self.PLAYER_WIDTH / 2 and next_wall_screen_x <= self.PLAYER_X + self.PLAYER_WIDTH / 2:
+
+            wall_screen_x: float = platform.x - self.world_distance + self.PLAYER_X
+            next_wall_screen_x: float = platform.x - proposed_distance + self.PLAYER_X
+            if (
+                wall_screen_x >= self.PLAYER_X + self.PLAYER_WIDTH / 2
+                and next_wall_screen_x <= self.PLAYER_X + self.PLAYER_WIDTH / 2
+            ):
                 if current_feet > platform.top + 8:
                     proposed_distance = max(
                         self.world_distance,
@@ -187,25 +198,26 @@ class MarioGame(Game):
 
         self.world_distance = min(self.LEVEL_LENGTH, proposed_distance)
 
-        previous_feet = self.player_ground_y - jump_height_before
+        previous_feet: float = self.player_ground_y - jump_height_before
         if self.jumping:
             self.jump_elapsed += dt
             if self.jump_elapsed >= self.JUMP_DURATION:
                 self.jumping = False
                 self.jump_elapsed = 0.0
         
-        jump_height = self._jump_height()
+        jump_height: float = self._jump_height()
         # Le joueur reste fixe à l'écran : en coordonnées du monde, sa
         # position est world_distance (PLAYER_X n'est que l'ancrage écran).
-        player_center_x = self.world_distance
+        player_center_x: float = self.world_distance
         current_feet = self.player_ground_y - jump_height
 
         # Atterrissage sur une plateforme traversée pendant la descente.
-        landed_on_platform = False
+        landed_on_platform: bool = False
         if self.jumping and current_feet >= previous_feet:
             for platform in self.platforms:
                 if platform.kind == "stairs":
                     continue
+
                 if platform.x <= player_center_x <= platform.x + platform.width:
                     if previous_feet <= platform.top <= current_feet:
                         self.player_ground_y = platform.top
@@ -216,44 +228,51 @@ class MarioGame(Game):
                         break
 
         # Les escaliers font monter progressivement le niveau du sol.
-        on_stairs = False
+        on_stairs: bool = False
         for platform in self.platforms:
             if platform.kind != "stairs" or not (platform.x <= player_center_x <= platform.x + platform.width):
                 continue
-            ratio = (player_center_x - platform.x) / platform.width
+
+            ratio: float = (player_center_x - platform.x) / platform.width
             self.player_ground_y = self.GROUND_Y - ratio * (self.GROUND_Y - platform.top)
             on_stairs = True
             break
 
         if not on_stairs and not landed_on_platform:
-            on_top = any(
+            on_top: bool = any(
                 platform.kind != "stairs"
                 and platform.x <= player_center_x <= platform.x + platform.width
                 and abs(self.player_ground_y - platform.top) < 1.0
                 for platform in self.platforms
             )
+
             if not on_top and not self.jumping:
                 self.player_ground_y = self.GROUND_Y
 
-        player_y = self.player_ground_y - self.PLAYER_HEIGHT - jump_height
+        player_y: float = self.player_ground_y - self.PLAYER_HEIGHT - jump_height
         
         # Les pièces sont des objets de collecte, jamais des plateformes.
         for coin in self.coins:
             if coin.collected:
                 continue
-            if abs(coin.x - player_center_x) < 30 and abs(coin.y - (player_y + self.PLAYER_HEIGHT / 2)) < 38:
+
+            if (
+                abs(coin.x - player_center_x) < 30
+                and abs(coin.y - (player_y + self.PLAYER_HEIGHT / 2)) < 38
+            ):
                 coin.collected = True
                 self.add_score(self.COIN_POINT)
 
         for enemy in self.enemies:
             if enemy.hit or abs(enemy.x - player_center_x) > 28:
                 continue
+
             if jump_height < 42:
                 enemy.hit = True
                 self.add_score(-self.ENEMY_POINT_PENALTY)
 
         # Le score de distance ne progresse qu'avec la distance réellement gagnée.
-        distance_score = int(self.world_distance / 10)
+        distance_score: int = int(self.world_distance / 10)
         if distance_score > self._distance_score_awarded:
             self.add_score(distance_score - self._distance_score_awarded)
             self._distance_score_awarded = distance_score
@@ -277,7 +296,7 @@ class MarioGame(Game):
         if not self.jumping:
             return 0.0
         
-        phase = clamp_to_max(self.jump_elapsed / self.JUMP_DURATION, 1.0)
+        phase: float = clamp_to_max(self.jump_elapsed / self.JUMP_DURATION, 1.0)
         return math.sin(math.pi * phase) * self.JUMP_HEIGHT
 
     # -------------------------------------------------------------------------

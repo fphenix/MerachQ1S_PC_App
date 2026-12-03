@@ -51,7 +51,7 @@ class PathWidget(GamePainter):
 
         self._draw_background(painter, game)
 
-        lane_centers = self._draw_road(painter)
+        lane_centers: list[float] = self._draw_road(painter)
 
         self._draw_road_scenery(painter, game)
 
@@ -78,12 +78,12 @@ class PathWidget(GamePainter):
         elif game.matching:
             message = get_text("GAME_PATH_ON_TRACK")
         else:
-            lane_name = (
+            lane_name: str = (
                 get_text("GAME_PATH_LEFT"),
                 get_text("GAME_PATH_CENTER"),
                 get_text("GAME_PATH_RIGHT")
             )[game.segments[0].lane]
-            message = get_text("GAME_PATH_MOVE_TO").format(lane=lane_name)
+            message = get_text("GAME_PATH_MOVE_TO").format(lane= lane_name)
 
         painter.drawText(
             QRectF(40, game.HEIGHT - 52, game.WIDTH - 80, 34),
@@ -96,16 +96,17 @@ class PathWidget(GamePainter):
 
         # Pulsateurs de cadence pour les trois voies.
         # lane, target_spm, center_x, text
-        pulse_specs = (
+        pulse_specs: list[tuple[int, float, int, str]] = [
             (0, game.CADENCE_LEFT, 350, get_text("GAME_PATH_LEFT")),
             (1, game.CADENCE_MIDDLE, 500, get_text("GAME_PATH_CENTER")),
             (2, game.CADENCE_RIGHT, 650, get_text("GAME_PATH_RIGHT"))
-        )
+        ]
 
-        section_ahead = clamp_between(len(game.segments) - 1, 0, 3)
+        section_ahead: int = clamp_between(len(game.segments) - 1, 0, 3)
         painter.setFont(QFont(GAME_FONT, 12, QFont.Weight.Bold))
+
         for lane, target, center_x, label in pulse_specs:
-            pulse_color = (
+            pulse_color: QColor = (
                 QColor("#27779c")
                 if game.segments and game.segments[section_ahead].lane == lane
                 else QColor("#32134f")
@@ -126,10 +127,10 @@ class PathWidget(GamePainter):
 
         # Chaque segment forme une portion de route lié au suivant pour
         # former le chemin à suivre
-        visible = sorted(
+        visible: list = sorted(
             game.segments,
-            key=lambda segment: segment.distance,
-            reverse=True,
+            key= lambda segment: segment.distance,
+            reverse= True,
         )
         road_path = QPainterPath()
         road_path.addPolygon(self._road_polygon())
@@ -155,7 +156,8 @@ class PathWidget(GamePainter):
             right_near = self._lane_boundary(segment.lane + 1, y_near)
             left_far = self._lane_boundary(far_lane, y_far)
             right_far = self._lane_boundary(far_lane + 1, y_far)
-            color = QColor("#c7b88a") if segment.lane == 1 else QColor("#a8c58b")
+
+            color: QColor = QColor("#c7b88a") if segment.lane == 1 else QColor("#a8c58b")
 
             if segment.distance <= 0 and game.matching:
                 color = QColor("#9ce27c")
@@ -185,10 +187,11 @@ class PathWidget(GamePainter):
         
         painter.setClipPath(road_path)
         painter.setOpacity(self.BAND_OPACITY)
-        length = game.SEGMENT_LENGTH
+        length: float = game.SEGMENT_LENGTH
+
         # Dessiner une bande par intervalle de segment existant évite tout second
         # compteur temporel et tout reset de phase indépendant du moteur.
-        ordered = sorted(game.segments, key=lambda item: item.distance)
+        ordered: list = sorted(game.segments, key= lambda item: item.distance)
         for segment in ordered:
             near_d = clamp_to_zero(segment.distance)
             far_d = min(segment.distance + length, self.SEGMENT_FAR_LIMIT)
@@ -212,15 +215,17 @@ class PathWidget(GamePainter):
     # -------------------------------------------------------------------------
     def _draw_road(self, painter: QPainter) -> list[float]:
 
-        road = self._road_polygon()
+        road: QPolygonF = self._road_polygon()
         painter.setPen(QPen(QColor("#c8c0a6"), 2))
         painter.setBrush(QBrush(QColor("#77786e")))
         painter.drawPolygon(road)
-        lane_centers = [self._lane_center(lane, self.ROAD_BOTTOM_Y - (self.ROAD_BOTTOM_Y - self.ROAD_TOP_Y) * 0.18) for lane in range(3)]
+        lane_centers: list[float] = [self._lane_center(lane, self.ROAD_BOTTOM_Y - (self.ROAD_BOTTOM_Y - self.ROAD_TOP_Y) * 0.18) for lane in range(3)]
+
         return lane_centers
 
     # -------------------------------------------------------------------------
     def _road_polygon(self) -> QPolygonF:
+
         return QPolygonF([
             QPointF(self.ROAD_TOP_LEFT_X, self.ROAD_TOP_Y),
             QPointF(self.ROAD_TOP_RIGHT_X, self.ROAD_TOP_Y),
@@ -230,7 +235,8 @@ class PathWidget(GamePainter):
 
     # -------------------------------------------------------------------------
     def _road_edges(self, y: float) -> tuple[float, float]:
-        progress = clamp_between((y - self.ROAD_TOP_Y) / (self.ROAD_BOTTOM_Y - self.ROAD_TOP_Y), 0.0, 1.0)
+
+        progress: float = clamp_between((y - self.ROAD_TOP_Y) / (self.ROAD_BOTTOM_Y - self.ROAD_TOP_Y), 0.0, 1.0)
         return (self.ROAD_TOP_LEFT_X + (self.ROAD_BOTTOM_LEFT_X - self.ROAD_TOP_LEFT_X) * progress, self.ROAD_TOP_RIGHT_X + (self.ROAD_BOTTOM_RIGHT_X - self.ROAD_TOP_RIGHT_X) * progress)
 
     # -------------------------------------------------------------------------
@@ -243,6 +249,7 @@ class PathWidget(GamePainter):
 
     # -------------------------------------------------------------------------
     def _lane_boundary(self, boundary: int, y: float) -> float:
+
         left, right = self._road_edges(y)
         return left + (right - left) * boundary / self.ROAD_LANE_COUNT
 
@@ -305,19 +312,23 @@ class PathWidget(GamePainter):
 
         # Décor de bord de route : chaque objet avance à la vitesse de la route.
         # La projection l'agrandit progressivement en approchant du bas de l'écran.
-        for item in sorted(game.scenery, key=lambda obj: obj.distance, reverse=True):
-            if item.distance < self.SCENERY_NEAR_LIMIT or item.distance > self.SCENERY_FAR_LIMIT:
+        for item in sorted(game.scenery, key= lambda obj: obj.distance, reverse= True):
+            if (
+                item.distance < self.SCENERY_NEAR_LIMIT
+                or item.distance > self.SCENERY_FAR_LIMIT
+            ):
                 continue
 
             y = self._project_y(item.distance)
-            progress = clamp_between(
+            progress: float = clamp_between(
                 (y - self.ROAD_TOP_Y) / (self.ROAD_BOTTOM_Y - self.ROAD_TOP_Y),
                 0.0, 1.25,
             )
-            scale = item.size * (0.12 + 1.05 * progress)
-            road_edge = self.ROAD_CENTER_X + item.side * (self.ROAD_TOP_WIDTH / 2 + (self.ROAD_BOTTOM_WIDTH - self.ROAD_TOP_WIDTH) / 2 * progress)
+            scale: float = item.size * (0.12 + 1.05 * progress)
+            road_edge: float = self.ROAD_CENTER_X + item.side * (self.ROAD_TOP_WIDTH / 2 + (self.ROAD_BOTTOM_WIDTH - self.ROAD_TOP_WIDTH) / 2 * progress)
 
-            delta_x = item.delta_x * (0.25 + progress * 0.75)
+            delta_x: float = item.delta_x * (0.25 + progress * 0.75)
+
             # Le centre de l’objet reste à l’extérieur du bord, avec une
             # marge visible qui augmente avec la taille apparente.
             x = road_edge + item.side * (game.OBJECTS_DELTA_X + (4.0 + delta_x) * progress)
@@ -335,10 +346,12 @@ class PathWidget(GamePainter):
     def _draw_trees(self, painter: QPainter) -> None:
 
         painter.setPen(QPen(QColor("#3c6943"), 2))
-        for tx, ty, scale in (
+        #trees x,y and scale:
+        trees: list[int, int, float] = (
             (35, 230, 1.0), (100, 242, .75), (885, 230, 1.0),
             (950, 242, .75), (735, 236, .65)
-        ):
+        )
+        for tx, ty, scale in trees:
             painter.setBrush(QBrush(QColor("#315f3c")))
             painter.drawEllipse(round(tx-17*scale), round(ty-42*scale), round(34*scale), round(43*scale))
             painter.setBrush(QBrush(QColor("#74563a")))
@@ -359,7 +372,7 @@ class PathWidget(GamePainter):
         painter.setBrush(QBrush(QColor("#79553a")))
         painter.drawRect(QRectF(x-trunk_w/2,y-trunk_h,trunk_w,trunk_h))
         painter.setBrush(QBrush(QColor("#2d683d")))
-        painter.drawEllipse(QRectF(x-crown_w/2,y-trunk_h-crown_h*.78,crown_w,crown_h))
+        painter.drawEllipse(QRectF(x-crown_w/2,y-trunk_h-crown_h*0.78,crown_w,crown_h))
 
     # -------------------------------------------------------------------------
     def _draw_road_rocks(
@@ -386,15 +399,15 @@ class PathWidget(GamePainter):
         scale: float,
     ) -> None:
 
-        radius=12.0*scale
+        radius: float = 12.0 * scale
         painter.setPen(QPen(QColor("#654a32"), clamp_to_min(round(1.5*scale), 1)))
         painter.setBrush(QBrush(QColor("#79583a")))
         painter.drawRect(QRectF(x-2*scale, y-scale, 4*scale, 7*scale))
         painter.setPen(QPen(QColor("#315c36"), clamp_to_min(round(scale), 1)))
         painter.setBrush(QBrush(QColor("#477d43")))
-        painter.drawEllipse(QPointF(x,y-radius*.55), radius,radius*.70)
-        painter.drawEllipse(QPointF(x-radius*.55, y-radius*.32), radius*.72, radius*.62)
-        painter.drawEllipse(QPointF(x+radius*.55, y-radius*.32), radius*.72, radius*.62)
+        painter.drawEllipse(QPointF(x,y-radius*0.55), radius,radius*0.70)
+        painter.drawEllipse(QPointF(x-radius*0.55, y-radius*0.32), radius*0.72, radius*0.62)
+        painter.drawEllipse(QPointF(x+radius*0.55, y-radius*0.32), radius*0.72, radius*0.62)
 
     # -------------------------------------------------------------------------
     def _draw_runner(
@@ -404,10 +417,10 @@ class PathWidget(GamePainter):
         game: Game
     ) -> None:
 
-        lane = game.player_lane if game.player_lane is not None else 1
+        lane: int = game.player_lane if game.player_lane is not None else 1
         player_x = lane_centers[lane]
 
-        run_bounce = 5.0 * math.sin(3.0 * math.pi * game.elapsed * 24.0 / 60.0)
+        run_bounce: float = 5.0 * math.sin(3.0 * math.pi * game.elapsed * 24.0 / 60.0)
         player_y = self.PLAYER_Y + run_bounce
 
         painter.setPen(QPen(QColor("#202d36"), 2))
@@ -418,5 +431,6 @@ class PathWidget(GamePainter):
 
     # -------------------------------------------------------------------------
     def _project_y(self, distance: float) -> float:
-        progress = clamp_between(1.0 - distance / self.ROAD_DEPTH, 0.0, 1.4)
+
+        progress: float = clamp_between(1.0 - distance / self.ROAD_DEPTH, 0.0, 1.4)
         return self.ROAD_TOP_Y + (self.ROAD_BOTTOM_Y - self.ROAD_TOP_Y) * progress

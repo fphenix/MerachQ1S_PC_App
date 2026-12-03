@@ -9,7 +9,7 @@ from setup.lang import get_text
 from setup.utils import clamp_between, is_between, is_within
 
 from games.game import Game
-from games.game_input import GameInput, input_cadence
+from games.game_input import GameInput
 
 # =============================================================================
 @dataclass(slots=True)
@@ -98,7 +98,7 @@ class PigeonGame(Game):
     # -------------------------------------------------------------------------
     def update_game(self, dt: float, game_input: GameInput) -> None:
 
-        self.current_spm = input_cadence(game_input)
+        self.current_spm = game_input.cadence
 
         # Ouverture à 24 CPM +/-2. Le tir s'active à 28 CPM et se désactive
         # sous 26 CPM : une petite fluctuation autour de 28 ne déclenche pas
@@ -139,6 +139,7 @@ class PigeonGame(Game):
             pigeon.x += pigeon.direction * pigeon.speed * dt
             pigeon.phase += dt * 3.0
             pigeon.y = pigeon.base_y + math.sin(pigeon.phase) * 18.0
+
         for bullet in self.bullets:
             bullet.y -= bullet.speed * dt
 
@@ -146,21 +147,24 @@ class PigeonGame(Game):
         live_bullets: list[Bullet] = []
         hit_pigeons: set[int] = set()
         for bullet in self.bullets:
-            hit_index = None
+            hit_index: int|None = None
             for index, pigeon in enumerate(self.pigeons):
                 if index in hit_pigeons:
                     continue
+
                 if (
                     is_between(bullet.x, pigeon.x, pigeon.x + self.PIGEON_SIZE)
                     and is_between(bullet.y, pigeon.y, pigeon.y + self.PIGEON_SIZE)
                 ):
                     hit_index = index
                     break
+
             if hit_index is not None:
                 hit_pigeons.add(hit_index)
                 self.add_score(self.PIGEON_POINTS)
             elif bullet.y + 5 >= self.HUD_HEIGHT:
                 live_bullets.append(bullet)
+
         self.bullets = live_bullets
         self.pigeons = [
             pigeon for index, pigeon in enumerate(self.pigeons)
@@ -171,14 +175,14 @@ class PigeonGame(Game):
     # -------------------------------------------------------------------------
     def _spawn_pigeon(self) -> None:
 
-        from_left = random.choice((True, False))
-        x = 35.0 if from_left else self.WIDTH - 60.0
-        direction = 1 if from_left else -1
-        base_y = random.uniform(self.HUD_HEIGHT + 18, self.HUD_HEIGHT + 150)
+        from_left: bool = random.choice((True, False))
+        x: float = 35.0 if from_left else self.WIDTH - 60.0
+        direction: int = 1 if from_left else -1
+        base_y: float = random.uniform(self.HUD_HEIGHT + 18, self.HUD_HEIGHT + 150)
 
         self.pigeons.append(Pigeon(
-            x=x, y=base_y, base_y=base_y,
-            speed=random.uniform(11.0, 17.5),
-            direction=direction,
-            phase=random.uniform(0.0, math.tau),
+            x= x, y= base_y, base_y= base_y,
+            speed= random.uniform(11.0, 17.5),
+            direction= direction,
+            phase= random.uniform(0.0, math.tau),
         ))

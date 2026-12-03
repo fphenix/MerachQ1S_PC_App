@@ -29,8 +29,8 @@ class Pulsator:
         if cadence <= 0.0:
             return self.min_radius
 
-        phase = 2.0 * math.pi * elapsed * cadence / 60.0
-        pulse = (1.0 - math.cos(phase)) / 2.0
+        phase: float = 2.0 * math.pi * elapsed * cadence / 60.0
+        pulse: float = (1.0 - math.cos(phase)) / 2.0
         
         return self.min_radius + (self.max_radius - self.min_radius) * pulse
 
@@ -44,7 +44,7 @@ class Pulsator:
         color: QColor
     ) -> None:
 
-        radius = self.radius_at(elapsed, cadence)
+        radius: float = self.radius_at(elapsed, cadence)
 
         painter.save()
 

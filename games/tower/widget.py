@@ -15,7 +15,7 @@ from games.tower.engine import Tower2Game
 # =============================================================================
 class TowerWidget(GamePainter):
 
-    PULSATOR = Pulsator(min_radius= 3.0, max_radius= 20.0, pen_width= 2.0, outlined=True)
+    PULSATOR = Pulsator(min_radius= 3.0, max_radius= 20.0, pen_width= 2.0, outlined= True)
 
     STONE_COLORS = ("#b8b9b5", "#999d9e", "#c8c7bf", "#a7aaa7", "#d0cbc0")
 
@@ -54,7 +54,7 @@ class TowerWidget(GamePainter):
 
         # Bloc porté et aperçu du dépôt à la position horizontale réelle de la grue.
         preview_width, preview_height = game._next_block_size()
-        preview_fill = QColor(self.STONE_COLORS[game.block_count % len(self.STONE_COLORS)])
+        preview_fill_color = QColor(self.STONE_COLORS[game.block_count % len(self.STONE_COLORS)])
         preview_x = x
         preview_world_y = game.GROUND_Y - preview_height / 2
         preview_y = preview_world_y - camera_y
@@ -66,17 +66,20 @@ class TowerWidget(GamePainter):
             painter.drawRect(QRectF(pickup_x - preview_width / 2 - 8,
                                     ground_screen_y - 8, preview_width + 16, 8))
             painter.setPen(QPen(QColor("#565c5f"), 2))
-            painter.setBrush(QBrush(preview_fill))
+            painter.setBrush(QBrush(preview_fill_color))
             pickup_rect = QRectF(pickup_x - preview_width / 2,
                                 ground_screen_y - preview_height,
                                 preview_width, preview_height)
             painter.drawRoundedRect(pickup_rect, 3, 3)
-            painter.setPen(QPen(preview_fill.lighter(145), 2))
-            painter.drawLine(round(pickup_x - preview_width / 2 + 5),
-                            round(ground_screen_y - preview_height + 5),
-                            round(pickup_x + preview_width / 2 - 5),
-                            round(ground_screen_y - preview_height + 5))
-            # Flèche discrète vers le bloc que la grue doit aller chercher.
+            painter.setPen(QPen(preview_fill_color.lighter(145), 2))
+            painter.drawLine(
+                round(pickup_x - preview_width / 2 + 5),
+                round(ground_screen_y - preview_height + 5),
+                round(pickup_x + preview_width / 2 - 5),
+                round(ground_screen_y - preview_height + 5)
+            )
+            
+            # Flèche vers le bloc que la grue doit aller chercher.
             painter.setPen(QPen(QColor("#9b6330"), 2))
             painter.setBrush(QBrush(QColor("#f3d4a8")))
             arrow_y = ground_screen_y - preview_height - 24
@@ -88,16 +91,18 @@ class TowerWidget(GamePainter):
             painter.setPen(QPen(QColor("#3b4d5b"), 2))
             painter.drawLine(round(x), round(beam_y + 30), round(x), round(carried_y - preview_height / 2))
             painter.setPen(QPen(QColor("#565c5f"), 2))
-            painter.setBrush(QBrush(preview_fill))
+            painter.setBrush(QBrush(preview_fill_color))
             carried_rect = QRectF(x - preview_width / 2,
                                 carried_y - preview_height / 2,
                                 preview_width, preview_height)
             painter.drawRoundedRect(carried_rect, 3, 3)
-            painter.setPen(QPen(preview_fill.lighter(145), 2))
-            painter.drawLine(round(x - preview_width / 2 + 5),
-                            round(carried_y - preview_height / 2 + 5),
-                            round(x + preview_width / 2 - 5),
-                            round(carried_y - preview_height / 2 + 5))
+            painter.setPen(QPen(preview_fill_color.lighter(145), 2))
+            painter.drawLine(
+                round(x - preview_width / 2 + 5),
+                round(carried_y - preview_height / 2 + 5),
+                round(x + preview_width / 2 - 5),
+                round(carried_y - preview_height / 2 + 5)
+            )
 
         # Ligne-guide verticale et fantôme translucide : le dépôt peut se faire
         # à n'importe quelle abscisse, pas uniquement au-dessus de la pile.
@@ -118,13 +123,13 @@ class TowerWidget(GamePainter):
             painter.translate(block.x, screen_y)
             painter.rotate(math.degrees(block.angle))
             rect = QRectF(-block.width / 2, -block.height / 2, block.width, block.height)
-            fill = QColor(self.STONE_COLORS[index % len(self.STONE_COLORS)])
+            fill_color = QColor(self.STONE_COLORS[index % len(self.STONE_COLORS)])
             painter.setPen(QPen(QColor("#565c5f"), 2))
-            painter.setBrush(QBrush(fill))
+            painter.setBrush(QBrush(fill_color))
             painter.drawRoundedRect(rect, 2, 2)
-            painter.setPen(QPen(fill.lighter(135), 2))
+            painter.setPen(QPen(fill_color.lighter(135), 2))
             painter.drawLine(round(-block.width / 2 + 5), round(-block.height / 2 + 5), round(block.width / 2 - 5), round(-block.height / 2 + 5))
-            painter.setPen(QPen(fill.darker(135), 1))
+            painter.setPen(QPen(fill_color.darker(135), 1))
             painter.drawLine(round(-block.width / 2 + 8), 0, round(block.width / 2 - 8), 0)
 
             painter.restore()
@@ -184,7 +189,8 @@ class TowerWidget(GamePainter):
             painter.restore()
 
         # Trois cibles de cadence : déplacement, maintien et dépôt.
-        unit = get_text("SPM_UNIT")
+        unit: str = get_text("SPM_UNIT")
+
         # Gameplay B
         if isinstance(game, Tower2Game):
             painter.setPen(QPen(QColor("#9b6330")))
@@ -194,10 +200,13 @@ class TowerWidget(GamePainter):
                 Qt.AlignmentFlag.AlignLeft,
                 f"{get_text("GAME_TOWER_PICK")} : {str(int(game.PICKUP_TARGET))} {unit}"
             )
+
             column_y = 82.0
             column_left = 90.0
             column_width = 160.0
+
             self.PULSATOR.paint(painter, 40, column_y + 24, game.elapsed, game.PICKUP_TARGET, QColor("#E2666628"))
+
             for index, target in enumerate(game.COLUMN_TARGETS):
                 cx = column_left + index * column_width
                 cy = column_y
@@ -224,6 +233,7 @@ class TowerWidget(GamePainter):
                     Qt.AlignmentFlag.AlignCenter,
                     f"+{bonus} pts/bloc"
                 )
+
             # Barre de stabilité visuelle, sans message textuel redondant.
             bar = QRectF(100.0, 140.0, 600.0, 12.0)
             ratio = clamp_between(game.stability_elapsed / game.STABILITY_SECONDS, 0.0, 1.0)
@@ -234,18 +244,20 @@ class TowerWidget(GamePainter):
                 painter.setPen(Qt.PenStyle.NoPen)
                 painter.setBrush(QBrush(QColor("#35a879")))
                 painter.drawRoundedRect(QRectF(bar.x(), bar.y(), bar.width() * ratio, bar.height()), 4, 4)
+        
         # Gameplay A
         else:
             # Trois cibles de cadence : déplacement, maintien et dépôt.
             move_color = QColor("#6377e8")
             hold_color = QColor("#299b83")
             drop_color = QColor("#f19730")
+            
             pulse_y = beam_y + 88.0
-            pulse_positions = (
+            pulse_positions = [
                 (clamp_to_min(x - 145.0, 45.0), game.MOVE_TARGET, move_color, game.BuildPhase.MOVE.value),
                 (x, game.HOLD_TARGET, hold_color, game.BuildPhase.HOLD.value),
                 (clamp_to_max(x + 145.0, 715.0), game.DROP_TARGET, drop_color, game.BuildPhase.DROP.value),
-            )
+            ]
             for pulse_x, target, color, state in pulse_positions:
                 self.PULSATOR.paint(painter, pulse_x, pulse_y, game.elapsed, target, color)
                 painter.setPen(QPen(color))
@@ -265,14 +277,15 @@ class TowerWidget(GamePainter):
                 )
 
             # L'état courant reste lisible même lorsque la cadence se situe entre cibles.
-            state_color = {
+            state_color: QColor = {
                 game.BuildPhase.MOVE: move_color,
                 game.BuildPhase.HOLD: hold_color,
                 game.BuildPhase.DROP: drop_color
             }.get(game.cadence_state, hold_color)
+
             painter.setPen(QPen(state_color))
             painter.setFont(QFont(GAME_FONT, 10, QFont.Weight.Bold))
-            state_txt = get_text(f"GAME_TOWER_{game.cadence_state.value}")
+            state_txt: str = get_text(f"GAME_TOWER_{game.cadence_state.value}")
             painter.drawText(
                 QRectF(285.0, 80.0, 190.0, 18),
                 Qt.AlignmentFlag.AlignCenter,

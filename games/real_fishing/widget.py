@@ -26,7 +26,7 @@ from games.real_fishing.engine import RealFishingGame
 # =============================================================================
 class RealFishingWidget(GamePainter):
 
-    PULSATOR: Pulsator = Pulsator(min_radius= 2.0, max_radius= 17.0, pen_width= 2.0, outlined=True)
+    PULSATOR: Pulsator = Pulsator(min_radius= 2.0, max_radius= 17.0, pen_width= 2.0, outlined= True)
 
     # enter_x, target_cadence, color
     PULSES_DATA: list[tuple[int, float, QColor]] = [
@@ -69,7 +69,7 @@ class RealFishingWidget(GamePainter):
         target_cadence = game.target_cadence
         painter.setFont(QFont(GAME_FONT, 13, QFont.Weight.Bold))
         for center_x, cadence, color in self.PULSES_DATA:
-            active = (cadence == target_cadence)
+            active: bool = (cadence == target_cadence)
             if active:
                 # Halo contrasté et pointeur : la cible reste identifiable
                 # même si l'on ne distingue pas précisément les couleurs.
@@ -83,6 +83,7 @@ class RealFishingWidget(GamePainter):
                     QPointF(center_x + 8, 82),
                     QPointF(center_x, 92),
                 ]))
+
             self.PULSATOR.paint(
                 painter, center_x, 112, game.elapsed, cadence,
                 color if active else color.darker(175),
@@ -125,8 +126,11 @@ class RealFishingWidget(GamePainter):
         painter.drawPath(hills)
 
         # Trees
-        for x, y, size in ((55, 205, 36), (112, 190, 45), (205, 218, 31),
-                           (800, 200, 38), (870, 195, 48), (945, 186, 36)):
+        trees_data: list[tuple[int, int, int]] = [ # x,y and size
+            (55, 205, 36), (112, 190, 45), (205, 218, 31),
+            (800, 200, 38), (870, 195, 48), (945, 186, 36),
+        ]
+        for x, y, size in trees_data:
             self._draw_tree(painter, x, y, size)
 
         # Berge
@@ -143,8 +147,11 @@ class RealFishingWidget(GamePainter):
         painter.drawPath(bank)
 
         # Touffes d'herbe
-        for x, y in ((25, 264), (72, 263), (156, 270), (265, 287), (380, 280),
-                    (505, 277), (630, 278), (760, 275), (890, 260), (965, 252)):
+        grass_pos: list[tuple[int, int]] = [
+            (25, 264), (72, 263), (156, 270), (265, 287), (380, 280),
+            (505, 277), (630, 278), (760, 275), (890, 260), (965, 252),
+        ]
+        for x, y in grass_pos:
             self._draw_grass(painter, x, y)
 
     # -------------------------------------------------------------------------
@@ -187,10 +194,12 @@ class RealFishingWidget(GamePainter):
     def _draw_lilypads(self, painter: QPainter) -> None:
 
         # x, y, radius
-        pads = ((160, 385, 30), (260, 500, 24), (405, 350, 27),
-                (775, 420, 33), (875, 545, 25), (360, 580, 22))
+        pads_data: list[tuple[int, int, int]] = [
+            (160, 385, 30), (260, 500, 24), (405, 350, 27),
+            (775, 420, 33), (875, 545, 25), (360, 580, 22),
+        ]
         
-        for x, y, radius in pads:
+        for x, y, radius in pads_data:
             painter.setPen(QPen(QColor("#2b6849"), 2))
             painter.setBrush(QBrush(QColor("#4f9a62")))
             painter.drawEllipse(QRectF(x - radius, y - radius * 0.55, radius * 2, radius * 1.1))
@@ -206,9 +215,14 @@ class RealFishingWidget(GamePainter):
     def _draw_reeds(self, painter: QPainter, game: Game) -> None:
 
         painter.setPen(QPen(QColor("#356d42"), 4, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
-        for base_x, base_y, height in ((20, 315, 60), (45, 317, 78), (75, 319, 48),
-                                       (930, 290, 62), (960, 284, 82), (985, 282, 50)):
-            sway = math.sin(game.elapsed * 1.4 + base_x) * 7
+        
+        reeds_data: list[tuple[int, int, int]] = [ # x,y and height
+            (20, 315, 60), (45, 317, 78), (75, 319, 48),
+            (930, 290, 62), (960, 284, 82), (985, 282, 50),
+        ]
+
+        for base_x, base_y, height in reeds_data:
+            sway: float = math.sin(game.elapsed * 1.4 + base_x) * 7
             painter.drawLine(base_x, base_y, base_x + sway, base_y - height)
             painter.drawLine(base_x + 4, base_y - 12, base_x - 10 + sway, base_y - 35)
             painter.setPen(QPen(QColor("#795b36"), 6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
@@ -218,7 +232,11 @@ class RealFishingWidget(GamePainter):
     # -------------------------------------------------------------------------
     def _draw_dragonflies(self, painter: QPainter, game: Game) -> None:
 
-        for index, (base_x, base_y) in enumerate(((190, 340), (520, 315), (840, 360))):
+        dragons_pos: list[tuple[int, int]] = [
+            (190, 340), (520, 315), (840, 360),
+        ]
+
+        for index, (base_x, base_y) in enumerate(dragons_pos):
             x = base_x + math.sin(game.elapsed * 0.9 + index) * 24
             y = base_y + math.cos(game.elapsed * 1.5 + index) * 12
             flap = math.sin(game.elapsed * 22.0 + index) * 5.0
@@ -250,15 +268,15 @@ class RealFishingWidget(GamePainter):
         painter.setPen(QPen(QColor("#d7b37a"), 3, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
         painter.drawLine(QPointF(915, 205), QPointF(745, 268))
 
-        bobber_x = 585.0
-        bobber_y = 350.0
+        bobber_x: float = 585.0
+        bobber_y: float = 350.0
         if game.bobber_on_bank:
             bobber_x, bobber_y = 760.0, 278.0
         elif game.fishing_state == RealFishingGame.State.BITE:
             bobber_y += math.sin(game.elapsed * 18.0) * 9.0
             bobber_x += math.sin(game.elapsed * 13.0) * 5.0
         elif game.fishing_state == RealFishingGame.State.REELING:
-            progress = clamp_to_max(game.state_elapsed / clamp_to_min(game.reel_duration, 0.1), 1.0)
+            progress: float = clamp_to_max(game.state_elapsed / clamp_to_min(game.reel_duration, 0.1), 1.0)
             bobber_x += 145.0 * progress
             bobber_y -= 58.0 * progress
             bobber_y += math.sin(game.elapsed * 7.0) * 4.0
@@ -326,12 +344,13 @@ class RealFishingWidget(GamePainter):
         if game.fishing_state not in fish_visible_phases:
             return
 
-        color = self.FISH_COLORS[game.current_fish]
+        color: QColor = self.FISH_COLORS[game.current_fish]
         x = 580.0
         y = 395.0 + math.sin(game.elapsed * 2.4) * 7.0
-        underwater = game.fishing_state != RealFishingGame.State.UNHOOK
+        underwater: bool = game.fishing_state != RealFishingGame.State.UNHOOK
+
         if game.fishing_state == RealFishingGame.State.REELING:
-            progress = clamp_to_max(game.state_elapsed / clamp_to_min(game.reel_duration, 0.1), 1.0)
+            progress: float = clamp_to_max(game.state_elapsed / clamp_to_min(game.reel_duration, 0.1), 1.0)
             x += 155.0 * progress
             y -= 105.0 * progress
         if game.fishing_state == RealFishingGame.State.UNHOOK:
@@ -353,7 +372,7 @@ class RealFishingWidget(GamePainter):
         body.quadTo(x - 12, y + 20, x - 35, y)
         painter.drawPath(body)
         # La queue frétille davantage dans l'eau et ralentit pendant le décrochage.
-        tail_angle = math.sin(game.elapsed * (12.0 if underwater else 5.0)) * (9.0 if underwater else 4.0)
+        tail_angle: float = math.sin(game.elapsed * (12.0 if underwater else 5.0)) * (9.0 if underwater else 4.0)
         painter.drawPolygon(QPolygonF([
             QPointF(x + 15, y),
             QPointF(x + 34, y - 13 + tail_angle),
@@ -372,28 +391,31 @@ class RealFishingWidget(GamePainter):
     # -------------------------------------------------------------------------
     def _draw_status(self, painter: QPainter, game: Game) -> None:
 
-        key = game.status_key
-        if game._last_event == RealFishingGame.FishEvent.ESCAPED and game._event_elapsed < 2.5:
+        key: str = game.status_key
+        if (
+            game._last_event == RealFishingGame.FishEvent.ESCAPED
+            and game._event_elapsed < 2.5
+        ):
             key = "GAME_REAL_FISHING_ESCAPED"
 
-        text = get_text(key)
+        text: str = get_text(key)
         # Compteur de poissons dans la scène, distinct du score HUD.
         painter.setFont(QFont(GAME_FONT, 14, QFont.Weight.Bold))
         painter.setPen(QPen(QColor("#163d45")))
         painter.drawText(
             QRectF(24, 178, 330, 28),
             Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-            get_text("GAME_REAL_FISHING_CAUGHT").format(count=game.fish_count),
+            get_text("GAME_REAL_FISHING_CAUGHT").format(count= game.fish_count),
         )
 
         painter.setPen(QPen(QColor(12, 43, 48, 180), 1))
         painter.setBrush(QBrush(QColor(12, 43, 48, 185)))
-        panel = QRectF(45, 610, 910, 54)
-        painter.drawRoundedRect(panel, 12, 12)
+        panel_rect: QRectF = QRectF(45, 610, 910, 54)
+        painter.drawRoundedRect(panel_rect, 12, 12)
         painter.setPen(QPen(QColor("#fff6d6")))
         painter.setFont(QFont(GAME_FONT, 15, QFont.Weight.Bold))
         painter.drawText(
-            panel,
+            panel_rect,
             Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap,
             text,
         )
@@ -405,7 +427,7 @@ class RealFishingWidget(GamePainter):
         ):
             painter.setFont(QFont(GAME_FONT, 15, QFont.Weight.Bold))
             painter.setPen(QPen(QColor("#f5e276" if game.is_golden_fish else "#f5f5e8")))
-            label_rect = (
+            label_rect: QRectF = (
                 QRectF(610, 238, 300, 28)
                 if game.fishing_state == RealFishingGame.State.UNHOOK
                 else QRectF(350, 355, 300, 28)

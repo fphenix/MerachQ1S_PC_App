@@ -7,7 +7,7 @@ from setup.lang import get_text
 from setup.utils import is_within, is_in_percent
 
 from games.game import Game
-from games.game_input import GameInput, input_cadence
+from games.game_input import GameInput
 
 # =============================================================================
 class RealFishingGame(Game):
@@ -101,7 +101,8 @@ class RealFishingGame(Game):
     # -------------------------------------------------------------------------
     def hud_result_text(self) -> str:
         return get_text('GAME_REAL_FISHING_RESULT').format(
-            count=self.fish_count, points=self.points_total
+            count= self.fish_count,
+            points= self.points_total
         )
 
     # -------------------------------------------------------------------------
@@ -121,7 +122,8 @@ class RealFishingGame(Game):
     # -------------------------------------------------------------------------
     @property
     def status_key(self) -> str:
-        return {
+
+        states_keys: dict[RealFishingGame.State, str] = {
             self.State.CASTING: "GAME_REAL_FISHING_CAST",
             self.State.FISHING: "GAME_REAL_FISHING_WAITING",
             self.State.BITE: "GAME_REAL_FISHING_BITE",
@@ -131,7 +133,8 @@ class RealFishingGame(Game):
                 else "GAME_REAL_FISHING_REEL"
             ),
             self.State.UNHOOK: "GAME_REAL_FISHING_UNHOOK",
-        }[self.fishing_state]
+        }
+        return states_keys[self.fishing_state]
 
     # -------------------------------------------------------------------------
     @property
@@ -162,7 +165,7 @@ class RealFishingGame(Game):
         self._bobber_phase += dt
 
         if game_input.stroke_event:
-            cadence = input_cadence(game_input)
+            cadence = game_input.cadence
             if cadence is not None:
                 self.current_spm = cadence
                 self._cadence_age = 0.0
@@ -274,15 +277,17 @@ class RealFishingGame(Game):
     # -------------------------------------------------------------------------
     @classmethod
     def _is_cast_cadence(cls, cadence: float | None) -> bool:
-        return cadence is not None and is_within(
-            cadence, cls.CAST_CADENCE, cls.CADENCE_MARGIN
+        return (
+            cadence is not None
+            and is_within(cadence, cls.CAST_CADENCE, cls.CADENCE_MARGIN)
         )
 
     # -------------------------------------------------------------------------
     @classmethod
     def _is_unhook_cadence(cls, cadence: float | None) -> bool:
-        return cadence is not None and is_within(
-            cadence, cls.UNHOOK_CADENCE, cls.CADENCE_MARGIN
+        return (
+            cadence is not None
+            and is_within(cadence, cls.UNHOOK_CADENCE, cls.CADENCE_MARGIN)
         )
 
     # -------------------------------------------------------------------------

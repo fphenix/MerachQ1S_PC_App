@@ -103,6 +103,7 @@ class HighScoreDialog(QDialog):
     # -------------------------------------------------------------------------
     def _selected_game_id(self) -> str:
         button = self.game_buttons.checkedButton()
+        
         return button.property("game_id")
 
     # -------------------------------------------------------------------------
@@ -139,7 +140,7 @@ class HighScoreDialog(QDialog):
         personal_lines = [
             f"{index:2d}. {HISCORE_TROPHIES[index - 1]} {self._format_entry_score(game_id, entry)}  "
             + f"{entry.get('date', '--/--/--')}"
-            for index, entry in enumerate(personal_scores, start=1)
+            for index, entry in enumerate(personal_scores, start= 1)
         ]
         self.personal_label.setText(
             "\n".join(personal_lines)
@@ -148,7 +149,7 @@ class HighScoreDialog(QDialog):
         )
 
         common_scores = self.highscores.scores(game_id, common= True)
-        common_lines = [
+        common_lines: list[str] = [
             f"{index:2d}. {HISCORE_TROPHIES[index - 1]} {entry.get('user_id') or '???'}  :   "
             f"{self._format_entry_score(game_id, entry)}  "
             + f"{entry.get('date', '--/--/--')}"

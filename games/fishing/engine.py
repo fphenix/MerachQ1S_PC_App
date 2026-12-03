@@ -8,10 +8,10 @@ import random
 import math
 
 from setup.lang import get_text
-from setup.utils import is_between, clamp_to_zero, clamp_to_max
+from setup.utils import clamp_to_zero, clamp_to_max
 
 from games.game import Game
-from games.game_input import GameInput, input_cadence
+from games.game_input import GameInput
 
 # =============================================================================
 @dataclass(slots=True)
@@ -51,9 +51,6 @@ class FishingGame(Game):
         "hornet":    {"pxsize": 80, "speed": 70.0, "points": -45, "freq": 20.0},
     }
 
-    MIN_VALID_CADENCE: float = 10.0
-    MAX_VALID_CADENCE: float = 40.0
-
     CADENCE_LEVELS: tuple[int] = (20, 24, 28, 32)
 
     LANE_COUNT: int = len(CADENCE_LEVELS)
@@ -89,7 +86,7 @@ class FishingGame(Game):
     # -------------------------------------------------------------------------
     def _net_y_for_lane(self, lane_index: int) -> float:
 
-        lane_center = self.PLAYFIELD_HEIGHT - (
+        lane_center: float = self.PLAYFIELD_HEIGHT - (
             lane_index + 0.5
         ) * self.LANE_HEIGHT
 
@@ -101,10 +98,11 @@ class FishingGame(Game):
         """Return the unique lane for a cadence, using midpoint boundaries."""
 
         for lane_index in range(cls.LANE_COUNT - 1):
-            threshold = (
+            threshold: float = (
                 cls.CADENCE_LEVELS[lane_index]
                 + cls.CADENCE_LEVELS[lane_index + 1]
             ) / 2
+
             if spm < threshold:
                 return lane_index
             
@@ -120,58 +118,18 @@ class FishingGame(Game):
     def update_game(self, dt: float, game_input: GameInput) -> None:
 
         self._game_time += dt
-        stroke_delta = clamp_to_zero(game_input.stroke_delta)
+        stroke_delta: int = clamp_to_zero(game_input.stroke_delta)
         if game_input.stroke_event and stroke_delta == 0:
             stroke_delta = 1
 
         if stroke_delta:
-            # When a packet reports multiple strokes, use the machine cadence
-            # if available; the exact individual stroke times are unknowable.
-            if stroke_delta > 1:
-                interval = (
-                    self._game_time - self._last_stroke_time
-                    if self._last_stroke_time is not None else 0.0
-                )
-                measured_spm = input_cadence(game_input)
-                interval_spm = (
-                    60.0 * stroke_delta / interval
-                    if interval > 0.0
-                    else None
-                )
-
-                if self._is_valid_cadence(measured_spm):
-                    candidate_spm = measured_spm
-                elif self._is_valid_cadence(interval_spm):
-                    candidate_spm = interval_spm
-                else:
-                    candidate_spm = None
-
-                if candidate_spm is not None:
-                    self.current_spm = candidate_spm
-
-                if self.current_spm is not None:
-                    for _ in range(stroke_delta):
-                        self._update_lane_from_spm(self.current_spm)
-            else:
-                if self._last_stroke_time is not None:
-                    interval = self._game_time - self._last_stroke_time
-                    # After a long pause, the first stroke establishes a new
-                    # timing baseline; do not treat the pause as a real cadence.
-                    if is_between(interval, 0.01, 60.0 / self.CADENCE_LEVELS[0]):
-                        # Priorité à la mesure effective commune fournie par
-                        # GameWidget ; le chronométrage local reste un secours.
-                        measured_spm = input_cadence(game_input)
-                        interval_spm = 60.0 / interval
-                        if self._is_valid_cadence(measured_spm):
-                            candidate_spm = measured_spm
-                        elif self._is_valid_cadence(interval_spm):
-                            candidate_spm = interval_spm
-                        else:
-                            candidate_spm = None
-
-                        if candidate_spm is not None:
-                            self.current_spm = candidate_spm
-                            self._update_lane_from_spm(self.current_spm)
+            # La cadence commune est déjà résolue par GameInput, y compris
+            # l'estimation nécessaire lorsqu'un paquet Q1S contient plusieurs coups.
+            cadence: float|None = game_input.cadence
+            if cadence is not None:
+                self.current_spm = cadence
+                for _ in range(stroke_delta):
+                    self._update_lane_from_spm(self.current_spm)
 
             self._last_stroke_time = self._game_time
             self._rest_offset = 0.0
@@ -183,20 +141,20 @@ class FishingGame(Game):
         # Only begin a small downward drift when the next stroke is noticeably
         # late. A real stroke resets this offset above.
         if self._last_stroke_time is not None and not stroke_delta:
-            interval = self._game_time - self._last_stroke_time
+            interval: float = self._game_time - self._last_stroke_time
             if self.current_spm is not None and self.current_spm > 0.0:
-                expected_interval = 60.0 / self.current_spm
-                grace_interval = expected_interval * 1.35
+                expected_interval: float = 60.0 / self.current_spm
+                grace_interval: float = expected_interval * 1.35
                 if interval > grace_interval:
-                    max_offset = self.LANE_HEIGHT * 0.40
-                    excess_time = interval - grace_interval
+                    max_offset: float = self.LANE_HEIGHT * 0.40
+                    excess_time: float = interval - grace_interval
                     self._rest_offset = clamp_to_max(
                         max_offset * excess_time / 2.0,
                         max_offset,
                     )
 
-        target_y = self._net_y_for_lane(self.lane_index) + self._rest_offset
-        alpha = 1.0 - math.exp(-self.NET_LERP_SPEED * dt)
+        target_y: float = self._net_y_for_lane(self.lane_index) + self._rest_offset
+        alpha: float = 1.0 - math.exp(-self.NET_LERP_SPEED * dt)
         self.net_y += (target_y - self.net_y) * alpha
 
         # Spawn, move, collide, then remove insects that left the screen.
@@ -215,34 +173,25 @@ class FishingGame(Game):
         ]
 
     # -------------------------------------------------------------------------
-    @classmethod
-    def _is_valid_cadence(cls, spm: float | None) -> bool:
-        """Écarte les valeurs aberrantes avant qu'elles changent de couloir."""
-
-        return spm is not None and is_between(
-            spm, cls.MIN_VALID_CADENCE, cls.MAX_VALID_CADENCE
-        )
-
-    # -------------------------------------------------------------------------
     def _spawn(self) -> None:
 
-        insects = ("bee", "butterfly", "hornet")
-        
+        insects_list: list[str] = list(self.INSECTS_DATA.keys())
         insects_freq: list[int] = []
-        for insect in insects:
+
+        for insect in insects_list:
             insects_freq.append(self.INSECTS_DATA[insect]["freq"])
 
-        kind = random.choices(
-            insects,
+        kind: str = random.choices(
+            insects_list,
             weights= insects_freq,
             k= 1,
         )[0]
 
-        insect_data = self.INSECTS_DATA[kind]
-        size = insect_data["pxsize"]
+        insect_data: dict[str, int|float] = self.INSECTS_DATA[kind]
+        size: int = insect_data["pxsize"]
 
-        lane_index = random.randrange(self.LANE_COUNT)
-        lane_center = self.PLAYFIELD_HEIGHT - (
+        lane_index: int = random.randrange(self.LANE_COUNT)
+        lane_center: float = self.PLAYFIELD_HEIGHT - (
             lane_index + 0.5
         ) * self.LANE_HEIGHT
 
@@ -259,23 +208,23 @@ class FishingGame(Game):
     # -------------------------------------------------------------------------
     def _check_collisions(self) -> None:
 
-        net_left = self.NET_LEFT_MARGIN
-        net_right = net_left + self.NET_WIDTH
-        remaining = []
-        resting = (
+        net_left: int = self.NET_LEFT_MARGIN
+        net_right: int = net_left + self.NET_WIDTH
+        remaining: list[Insect] = []
+        resting: bool = (
             self.lane_index == 0
             and self.net_y - self._net_y_for_lane(0) >= self.LANE_HEIGHT * 0.30
         )
 
         for insect in self.insects:
             # Discrete lanes make vertical rectangle tests unnecessary.
-            same_lane = insect.lane_index == self.lane_index
-            overlaps_horizontally = (
+            same_lane: bool = (insect.lane_index == self.lane_index)
+            overlaps_horizontally: bool = (
                 net_left < insect.x + self.INSECTS_DATA[insect.kind]["pxsize"]
                 and net_right > insect.x
             )
             # At the bottom rest position, the net is deliberately inactive.
-            collision = same_lane and overlaps_horizontally and not resting
+            collision: bool = same_lane and overlaps_horizontally and not resting
 
             if collision:
                 self.add_score(self.INSECTS_DATA[insect.kind]["points"])
@@ -292,22 +241,22 @@ class FishingGame(Game):
     # plus simple est suffisante.
     def _check_collisions_rect(self) -> None:
 
-        net_left = self.NET_LEFT_MARGIN
-        net_right = net_left + self.NET_WIDTH
-        net_top = self.net_y
-        net_bottom = net_top + self.NET_HEIGHT
+        net_left: int = self.NET_LEFT_MARGIN
+        net_right: int = net_left + self.NET_WIDTH
+        net_top: int = int(self.net_y)
+        net_bottom: int = net_top + self.NET_HEIGHT
 
-        remaining = []
+        remaining: list[Insect] = []
 
         for insect in self.insects:
-            size = self.INSECTS_DATA[insect.kind]["pxsize"]
+            size: int = self.INSECTS_DATA[insect.kind]["pxsize"]
 
-            insect_left = insect.x
-            insect_right = insect.x + size
-            insect_top = insect.y
-            insect_bottom = insect.y + size
+            insect_left: float = insect.x
+            insect_right: float = insect.x + size
+            insect_top: float = insect.y
+            insect_bottom: float = insect.y + size
 
-            collision = (
+            collision: bool = (
                 net_left < insect_right
                 and net_right > insect_left
                 and net_top < insect_bottom

@@ -35,7 +35,7 @@ class SlowNGoWidget(GamePainter):
         gap = 18
         col_w = (game.WIDTH - margin * 2 - gap * 2) / 3
 
-        labels = {
+        labels: dict[str, str] = {
             "slow": get_text("GAME_SLOWNGO_SLOW"),
             "medium": get_text("GAME_SLOWNGO_MEDIUM"),
             "fast": get_text("GAME_SLOWNGO_FAST"),
@@ -44,8 +44,8 @@ class SlowNGoWidget(GamePainter):
         # draw the 3 boxes
         for index, band in enumerate(game.CADENCE_TARGETS.keys()):
             x = margin + index * (col_w + gap)
-            active = band == game.target_band
-            color = self.BOX_COLORS[band]
+            active: bool = (band == game.target_band)
+            color: QColor = self.BOX_COLORS[band]
 
             painter.setPen(QPen(QColor(self.PEN_COLOR) if active else color.darker(105), 4 if active else 1))
             painter.setBrush(QBrush(color if active else color.darker(190)))
@@ -59,7 +59,7 @@ class SlowNGoWidget(GamePainter):
                 labels[band]
             )
             painter.setFont(QFont(GAME_FONT, 23, QFont.Weight.Bold))
-            targets = str(game.CADENCE_TARGETS[band])
+            targets: str = str(game.CADENCE_TARGETS[band])
             painter.drawText(
                 QRectF(x + 8, area_y + 90, col_w - 16, 36),
                 Qt.AlignmentFlag.AlignCenter,
@@ -92,7 +92,7 @@ class SlowNGoWidget(GamePainter):
         painter.drawText(
             QRectF(50, area_y + area_h + 24, game.WIDTH - 100, 50),
             Qt.AlignmentFlag.AlignCenter,
-            get_text("GAME_SLOWNGO_TARGET").format(spm=game.target_spm)
+            get_text("GAME_SLOWNGO_TARGET").format(spm= game.target_spm)
         )
 
         # Consignes

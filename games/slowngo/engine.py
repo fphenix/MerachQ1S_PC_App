@@ -6,7 +6,7 @@ from setup.lang import get_text
 from setup.utils import is_within, clamp_to_zero
 
 from games.game import Game
-from games.game_input import GameInput, input_cadence
+from games.game_input import GameInput
 
 # =============================================================================
 class SlowNGoGame(Game):
@@ -51,12 +51,12 @@ class SlowNGoGame(Game):
         self._score_fraction: float = 0.0
         self._last_band: str | None = None
         
-        self._choose_target(initial=True)
+        self._choose_target(initial= True)
 
     # -------------------------------------------------------------------------
     def update_game(self, dt: float, game_input: GameInput) -> None:
 
-        measured_spm = input_cadence(game_input)
+        measured_spm: float|None = game_input.cadence
 
         if measured_spm is not None:
             self._last_valid_spm = measured_spm
@@ -75,8 +75,8 @@ class SlowNGoGame(Game):
             self._choose_target()
             self.stint_remaining = random.uniform(self.STINT_MIN_SECONDS, self.STINT_MAX_SECONDS)
 
-        target_spm = self.CADENCE_TARGETS[self.target_band]
-        difference = abs(self.current_spm - target_spm) if self.current_spm is not None else 99.0
+        target_spm: float = self.CADENCE_TARGETS[self.target_band]
+        difference: float = abs(self.current_spm - target_spm) if self.current_spm is not None else 99.0
         if difference <= self.PERFECT_TOLERANCE:
             self.match_quality = 1.0
         elif (
@@ -86,8 +86,9 @@ class SlowNGoGame(Game):
             self.match_quality = 0.55
         else:
             self.match_quality = 0.0
+
         self._score_fraction += self.match_quality * self.SCORE_PER_SECOND * dt
-        points = int(self._score_fraction)
+        points: int = int(self._score_fraction)
         if points:
             self.add_score(points)
             self._score_fraction -= points
@@ -98,6 +99,7 @@ class SlowNGoGame(Game):
         bands = list(self.CADENCE_TARGETS)
         if not initial and self._last_band in bands and len(bands) > 1:
             bands.remove(self._last_band)
+
         self.target_band = random.choice(bands)
         self._last_band = self.target_band
         self.target_spm = self.CADENCE_TARGETS[self.target_band]

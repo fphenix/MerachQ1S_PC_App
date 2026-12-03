@@ -38,8 +38,8 @@ class MarioWidget(GamePainter):
             painter.drawEllipse(QRectF(x, 270, 410, 190))
 
         # Repères pulsés : 24 CPM pour courir, 30 CPM pour déclencher un saut.
-        cadence_targets = (game.RUN_CADENCE_TARGET, game.JUMP_CADENCE_TARGET)
-        cadence_colors = (QColor("#4c8e59"), QColor("#d9584e"))
+        cadence_targets: tuple[float] = (game.RUN_CADENCE_TARGET, game.JUMP_CADENCE_TARGET)
+        cadence_colors: tuple[QColor] = (QColor("#4c8e59"), QColor("#d9584e"))
         for index, (target, color) in enumerate(zip(cadence_targets, cadence_colors)):
             center_x = 150
             center_y = 400 + index * 50
@@ -88,8 +88,8 @@ class MarioWidget(GamePainter):
                 # Triangle/marches : montée accessible en courant.
                 painter.setPen(QPen(QColor("#68452f"), 2))
                 painter.setBrush(QBrush(QColor("#a9774b")))
-                steps = clamp_to_min(int(platform.width // 35), 3)
-                step_w = platform.width / steps
+                steps: int = clamp_to_min(int(platform.width // 35), 3)
+                step_w: float = platform.width / steps
                 for step in range(steps):
                     step_h = (ground_y - top) * (step + 1) / steps
                     painter.drawRect(QRectF(x + step * step_w, ground_y - step_h, step_w, step_h))
@@ -133,6 +133,7 @@ class MarioWidget(GamePainter):
         castle_x = game.LEVEL_LENGTH - game.world_distance + game.PLAYER_X
         if game.remaining() <= 20.0:
             castle_x = max(castle_x, game.PLAYER_X + 250)
+
         if castle_x < game.WIDTH + 240:
             painter.setPen(QPen(QColor("#5a465e"), 3))
             painter.setBrush(QBrush(QColor("#d6c6dc")))

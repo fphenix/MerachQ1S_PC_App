@@ -35,7 +35,7 @@ class JumpWidget(GamePainter):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
 
         # Sol et Ciel
-        horizon = game.HUD_HEIGHT + self.HORIZON_HEIGHT
+        horizon: int = game.HUD_HEIGHT + self.HORIZON_HEIGHT
         painter.fillRect(
             0, horizon + 75,
             game.WIDTH, game.HEIGHT - game.HUD_HEIGHT - horizon,
@@ -59,12 +59,12 @@ class JumpWidget(GamePainter):
 
         # Repères de cadence pulsés : déplacement, saut simple et saut double.
         painter.setFont(QFont(GAME_FONT, 12, QFont.Weight.Bold))
-        pulse_items = (
+        pulse_items: list[tuple[str, float, str, int]] = [
             ("slow", game.CADENCE_RUN, get_text("GAME_JUMP_RUN"), 200),
             ("medium", game.CADENCE_ROCK, get_text("GAME_JUMP_ROCK"), 450),
             ("fast", game.CADENCE_CACTUS, get_text("GAME_JUMP_CACTUS"), 700),
-        )
-        pulse_y = 650
+        ]
+        pulse_y: int = 650
         for zone, target, label, center_x in pulse_items:
             pulse_color = QColor(self.ZONES_COLOR.get(zone, QColor("#c6c9b9")))
             self.PULSATOR.paint(
@@ -77,7 +77,7 @@ class JumpWidget(GamePainter):
             )
 
         # Route et bande de déplacement.
-        ground_y = game.PLAYER_GROUND_Y + 6
+        ground_y: float = game.PLAYER_GROUND_Y + 6
         painter.setPen(QPen(QColor("#6a4b32"), 4))
         painter.drawLine(0, ground_y, game.WIDTH, ground_y)
         painter.setPen(QPen(QColor("#92724b"), 2))
@@ -91,6 +91,7 @@ class JumpWidget(GamePainter):
         band_height = 17
         painter.setPen(Qt.PenStyle.NoPen)
         zone_remaining = clamp_to_zero(game.zone_duration - game.zone_elapsed)
+
         # Le bord de la zone est à une distance temporelle * SCROLL_SPEED,
         # comme les obstacles. Il peut être hors écran
         marker_x = round(zone_remaining * game.SCROLL_SPEED)
@@ -121,6 +122,7 @@ class JumpWidget(GamePainter):
         for index in range(-1, 12):
             x = (index * 135 - game.scroll_offset * 1.05) % (game.WIDTH + 135)
             self._draw_flower(painter, x, ground_y - 2, False)
+
         for flower in game.flowers:
             self._draw_flower(painter, flower.x, ground_y - 2, flower.rare)
 
@@ -133,10 +135,11 @@ class JumpWidget(GamePainter):
                 self._draw_cactus(painter, obstacle, ground_y)
             
         # Dino animé
-        jump_offset = 0.0
+        jump_offset: float = 0.0
         if game.jump_type is not None and game.jump_duration > 0.0:
             phase = clamp_to_max(game.jump_elapsed / game.jump_duration, 1.0)
             jump_offset = math.sin(math.pi * phase) * game.jump_height
+
         dino_y = game.PLAYER_GROUND_Y - game.PLAYER_HEIGHT - jump_offset
         self._draw_dino(painter, game.PLAYER_X, dino_y, game.elapsed, jumping= game.jump_type is not None)
 
@@ -181,21 +184,22 @@ class JumpWidget(GamePainter):
     def _draw_background_decor(self, painter: QPainter, game: Game, ground_y: float) -> None:
         """Décor de fond déterministe, sans collision ni lien avec le gameplay."""
 
-        rows = (
+        rows: list[tuple[float, int, int]] = [
             # facteur de parallaxe, hauteur au-dessus du sol, espacement
             (0.51, 180, 173),
             (0.58, 105, 137),
-        )
+        ]
         for row_index, (speed, height, spacing) in enumerate(rows):
             travel = game.scroll_offset * speed
             offset = travel % spacing
-            first_world_index = int(travel // spacing)
+            first_world_index: int = int(travel // spacing)
             y = ground_y - height
+
             for slot in range(-1, game.WIDTH // spacing + 2):
-                world_index = first_world_index + slot
+                world_index: int = first_world_index + slot
                 # Variation pseudo-aléatoire stable : pas de scintillement
                 # d'une image à l'autre et aucun générateur aléatoire partagé.
-                seed = (world_index * 37 + row_index * 19 + 11) % 17
+                seed: int = (world_index * 37 + row_index * 19 + 11) % 17
                 if seed in (0, 5, 12):
                     continue
                 
@@ -212,12 +216,12 @@ class JumpWidget(GamePainter):
         seed: int
     ) -> None:
 
-        kind = (seed + row_index * 2) % 3
+        kind: int = (seed + row_index * 2) % 3
 
         painter.save()
 
         painter.translate(x, y)
-        scale = 1.12 + (seed % 4) * 0.10
+        scale: float = 1.12 + (seed % 4) * 0.10
         painter.scale(scale, scale)
         if kind == 0:
             self._draw_small_rock(painter)
@@ -294,13 +298,13 @@ class JumpWidget(GamePainter):
         painter.drawLine(round(ground_x), round(ground_y), round(ground_x), round(ground_y - 12))
         # Leaf
         painter.setPen(QPen(QColor("#175021"), 2))
-        right_side = 1 if rare else 0
+        right_side: int = 1 if rare else 0
         painter.drawEllipse(round(ground_x - 4 + (6 * right_side)), round(ground_y - 6), 2, 4)
         # Petals
-        petals = QColor("#7e55f0" if rare else "#e932a3")
-        painter.setBrush(QBrush(petals))
-        painter.setPen(QPen(petals, 1))
-        radius = 5 if rare else 3
+        petals_color: QColor = QColor("#7e55f0" if rare else "#e932a3")
+        painter.setBrush(QBrush(petals_color))
+        painter.setPen(QPen(petals_color, 1))
+        radius: int = 5 if rare else 3
         for dx, dy in ((0, -15), (-5, -11), (5, -11), (0, -7)):
             painter.drawEllipse(round(ground_x + dx - radius / 2), round(ground_y + dy - radius / 2), radius, radius)
         # Anthers & Filaments
@@ -312,9 +316,9 @@ class JumpWidget(GamePainter):
     
         painter.setPen(QPen(QColor("#3b7139"), 1.5))
         painter.drawLine(0, 0, 0, -11)
-        petal = QColor("#e6a5c8" if seed % 2 else "#f0d978")
-        painter.setPen(QPen(petal, 1))
-        painter.setBrush(QBrush(petal))
+        petal_color: QColor = QColor("#e6a5c8" if seed % 2 else "#f0d978")
+        painter.setPen(QPen(petal_color, 1))
+        painter.setBrush(QBrush(petal_color))
         painter.drawEllipse(-4, -16, 5, 5)
         painter.drawEllipse(1, -16, 5, 5)
         painter.drawEllipse(-2, -19, 5, 5)
@@ -364,7 +368,7 @@ class JumpWidget(GamePainter):
             QPointF(x + 62, y + 13), QPointF(x + 55, y + 20),
             QPointF(x + 43, y + 22), QPointF(x + 41, y + 35),
         ]))
-        jaw_drop = 6 if jumping else 0
+        jaw_drop: int = 6 if jumping else 0
         painter.drawPolygon(QPolygonF([
             QPointF(x + 43, y + 20), QPointF(x + 61, y + 17),
             QPointF(x + 57, y + 26 + jaw_drop), QPointF(x + 44, y + 25 + jaw_drop),
@@ -386,7 +390,7 @@ class JumpWidget(GamePainter):
             painter.drawLine(round(x + 18), round(y + 46), round(x + 17), round(y + 59))
             painter.drawLine(round(x + 33), round(y + 46), round(x + 36), round(y + 59))
         else:
-            leg = 7 if int(elapsed * 8) % 2 else -4
+            leg: int = 7 if int(elapsed * 8) % 2 else -4
             painter.drawLine(round(x + 18), round(y + 46), round(x + 15 + leg), round(y + 60))
             painter.drawLine(round(x + 33), round(y + 46), round(x + 36 - leg), round(y + 60))
 

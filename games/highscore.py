@@ -52,6 +52,7 @@ class HighScoreManager:
     ) -> list[dict[str, object]]:
 
         scores = self._common_scores if common else self._personal_scores
+        
         return [dict(entry) for entry in scores.get(game_id, [])]
 
     # -------------------------------------------------------------------------
@@ -65,8 +66,11 @@ class HighScoreManager:
     ) -> bool:
         
         return self.add_hiscore_rank(
-            game_id, score, common=common, user_id=user_id,
-            tie_break_score=tie_break_score,
+            game_id,
+            score,
+            common= common,
+            user_id= user_id,
+            tie_break_score= tie_break_score,
         ) is not None
 
     # -------------------------------------------------------------------------
@@ -79,11 +83,12 @@ class HighScoreManager:
         tie_break_score: int | None = None,
     ) -> int | None:
 
-        stored_score = round(float(score), 2) if game_id == RealFishingGame.GAME_ID else int(score)
-        entry = {
+        stored_score: int|float = round(float(score), 2) if game_id == RealFishingGame.GAME_ID else int(score)
+        entry: dict[str, int|float|str] = {
             "score": stored_score,
             "date": datetime.now().strftime("%d/%m/%y")
         }
+
         if game_id == DoomGame.GAME_ID:
             entry["injuries"] = clamp_to_min(int(tie_break_score or 0), 0)
 
@@ -95,9 +100,13 @@ class HighScoreManager:
             scores = self._personal_scores.setdefault(game_id, [])
             scores.append(entry)
 
-        scores.sort(key=lambda item: self._sort_key(game_id, item))
-        index = next((i for i, item in enumerate(scores) if item is entry), None)
-        rank = index + 1 if index is not None and index < self.SCORES_LIST_LENGTH else None
+        scores.sort(key= lambda item: self._sort_key(game_id, item))
+        index: int|None = next((i for i, item in enumerate(scores) if item is entry), None)
+        rank: int|None = (
+            index + 1
+            if index is not None and index < self.SCORES_LIST_LENGTH
+            else None
+        )
 
         del scores[self.SCORES_LIST_LENGTH:]
 
@@ -112,7 +121,7 @@ class HighScoreManager:
         if game_id == DoomGame.GAME_ID:
             return (-float(item.get("score", 0)), int(item.get("injuries", 0)))
 
-        score = float(item.get("score", 0))
+        score: float = float(item.get("score", 0.0))
 
         return (
             score
@@ -125,7 +134,7 @@ class HighScoreManager:
 
         self._personal_scores = self._load_scores(
             self.personal_filename,
-            common=False
+            common= False
         )
 
     # -------------------------------------------------------------------------
@@ -133,7 +142,7 @@ class HighScoreManager:
         
         self._common_scores = self._load_scores(
             self.common_filename,
-            common=True
+            common= True
         )
 
     # -------------------------------------------------------------------------
@@ -144,7 +153,7 @@ class HighScoreManager:
     ) -> dict[str, list[dict[str, object]]]:
 
         try:
-            with filename.open("r", encoding=FILE_ENCODING) as rfile:
+            with filename.open("r", encoding= FILE_ENCODING) as rfile:
                 data = json.load(rfile)
 
             if not isinstance(data, dict):
@@ -157,7 +166,7 @@ class HighScoreManager:
                 if not isinstance(values, list):
                     continue
 
-                entries = []
+                entries: list[dict[str, int|float|str]] = []
                 for value in values:
                     if isinstance(value, dict) and "score" in value:
                         score_value = (
@@ -191,7 +200,7 @@ class HighScoreManager:
 
                         entries.append(entry)
 
-                entries.sort(key=lambda item: HighScoreManager._sort_key(game, item))
+                entries.sort(key= lambda item: HighScoreManager._sort_key(game, item))
                 result[str(game)] = entries[:HighScoreManager.SCORES_LIST_LENGTH]
 
             return result
@@ -211,7 +220,7 @@ class HighScoreManager:
     @staticmethod
     def _save(filename: Path, scores: dict) -> None:
 
-        filename.parent.mkdir(parents=True, exist_ok=True)
+        filename.parent.mkdir(parents= True, exist_ok= True)
 
-        with filename.open("w", encoding=FILE_ENCODING) as wfile:
-            json.dump(scores, wfile, indent=4, ensure_ascii=False)
+        with filename.open("w", encoding= FILE_ENCODING) as wfile:
+            json.dump(scores, wfile, indent= 4, ensure_ascii= False)
