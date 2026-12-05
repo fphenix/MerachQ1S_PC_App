@@ -1,0 +1,23 @@
+WORKOUT: 2k Warmup
+FIELD: SPRINT, WARMUP, VO2, CARDIO, POWER
+# Warmup
+INFO: Before a 2k sprint, always start with a WarmUp
+60 18 E
+120 20 E
+60 20 N
+60 22 F
+60 20 N
+60 24 F
+60 20 N
+60 26 F
+60 20 N
+30 28 F
+60 20 N
+30 30 F
+60 20 N
+INFO: 30 spm or more if you can!
+30 30 M
+60 20 E
+# -----------------------------------
+INFO: 10 sec avant la fin, lacher la poignée pour partir de zéro à l'étape suivante (2k_B_***_race)
+180 18 R
